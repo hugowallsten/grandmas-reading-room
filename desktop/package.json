@@ -1,0 +1,13 @@
+{
+  "name": "skald",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Skald — lokal högläsare. Electron-fönster, skilt från Leif och JARVD.",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^35.1.5"
+  }
+}

@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+desktop/node_modules/
+*.db
+*.key
+soniox-voices.json
+.skald/

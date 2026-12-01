@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skald"
+version = "0.1.0"
+description = "Skald — lokal högläsare. Delar text i kapitel, ger varje roll en röst och läser med inlevelse."
+requires-python = ">=3.11"
+dependencies = ["pypdf>=5,<7", "pymupdf>=1.24,<2", "segno>=1.6,<2"]
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.2,<2"]
+voices = ["piper-tts>=1.2,<2"]
+hearing = ["faster-whisper>=1.1,<2"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+skald = "skald.cli:main"
+skald-mcp = "skald.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

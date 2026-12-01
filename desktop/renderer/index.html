@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Högläsaren" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Högläsaren</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,560;1,9..144,560&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;display=swap" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="white">
+  <video id="backdrop" hidden muted loop playsinline></video>
+  <img id="backdrop-image" alt="" hidden />
+  <main id="shelf" class="library">
+    <header class="library-head">
+    <button type="button" id="logo" class="logo-btn" aria-label="Högläsaren">
+      <svg class="logo" viewBox="0 0 220 132" aria-hidden="true">
+        <g class="voice" fill="none" stroke="#8c3b2c" stroke-width="2" stroke-linecap="round">
+          <path d="M110 18c8 6 8 16 0 22" />
+          <path d="M110 10c14 10 14 28 0 38" />
+          <path d="M110 2c20 14 20 40 0 54" />
+        </g>
+        <path d="M18 46h86c6 18 6 46 0 70H18c8-18 8-52 0-70z" fill="#fff" stroke="#161616" stroke-width="2" />
+        <path d="M202 46H116c-6 18-6 46 0 70h86c-8-18-8-52 0-70z" fill="#fff" stroke="#161616" stroke-width="2" />
+        <path d="M104 40c4 22 4 62 0 84" fill="none" stroke="#161616" stroke-width="2" />
+        <path d="M36 68h48M36 82h40M132 68h48M140 82h40" fill="none" stroke="#6f6256" stroke-width="1.5" stroke-linecap="round" />
+      </svg>
+    </button>
+    <h1>Högläsaren</h1>
+    <p class="lede">Biblioteket. Välj en bok i hyllan, eller lämna in en ny.</p>
+    </header>
+    <div id="shelf-tabs" class="shelf-tabs"></div>
+    <div id="shelf-well" class="shelf-well">
+      <ul id="books" class="stacks"></ul>
+    </div>
+    <div class="catalog">
+      <button type="button" id="shelf-up" class="plaque">Upp</button>
+      <button type="button" id="add" class="plaque">Lägg in text</button>
+      <button type="button" id="open" class="plaque">Öppna fil</button>
+      <button type="button" id="sample" class="plaque">Prova Bryggan</button>
+      <button type="button" id="phone" class="plaque">Till telefonen</button>
+      <button type="button" id="shelf-down" class="plaque">Ner</button>
+    </div>
+    <section id="phone-card" class="phone-card" hidden>
+      <p>Öppna länken i Chrome. Bokmärk den, eller lägg till den på hemskärmen.</p>
+      <div id="qr"></div>
+      <p id="phone-url" class="phone-url"></p>
+    </section>
+  </main>
+
+  <aside id="book-card" class="book-card" hidden>
+    <div class="card-copy">
+      <p class="card-title"></p>
+      <p class="card-meta"></p>
+      <p class="card-blurb"></p>
+      <p class="card-level"></p>
+    </div>
+  </aside>
+  <button type="button" id="close-read" class="close-read" hidden aria-label="Avsluta">×</button>
+  <section id="slip" class="slip" hidden aria-label="Liten vy">
+    <header class="slip-bar">
+      <button type="button" id="slip-play">Spela</button>
+      <div class="slip-lines" role="group" aria-label="Antal meningar">
+        <button type="button" data-lines="1">1</button>
+        <button type="button" data-lines="2" aria-pressed="true">2</button>
+        <button type="button" data-lines="3">3</button>
+      </div>
+      <button type="button" id="slip-smaller" aria-label="Mindre fönster">A−</button>
+      <button type="button" id="slip-bigger" aria-label="Större fönster">A+</button>
+      <button type="button" id="slip-close" aria-label="Tillbaka till boken">×</button>
+    </header>
+    <div id="slip-paper" class="slip-paper"></div>
+  </section>
+  <div id="speak-line" class="speak-line" hidden></div>
+  <div class="window-controls">
+    <button type="button" id="win-min" aria-label="Minimera">−</button>
+    <button type="button" id="win-close" aria-label="Stäng">×</button>
+  </div>
+  <div id="hold-menu" class="hold-menu" hidden>
+    <button type="button" id="hold-trash">Släng</button>
+    <div id="hold-shelves" class="hold-shelves"></div>
+  </div>
+  <div id="spread" class="spread" hidden>
+    <nav id="contents" aria-label="Innehåll">
+      <img id="cover" class="cover" alt="Omslag" hidden />
+      <p class="chrome">Innehåll</p>
+      <ol id="chapters"></ol>
+    </nav>
+    <section class="desk" aria-label="Boken">
+      <div class="desk-bar">
+        <div class="desk-left">
+          <button type="button" id="back" class="text">← Hyllan</button>
+          <button type="button" id="toggle-contents" class="text" aria-controls="contents" aria-expanded="true">Dölj innehåll</button>
+        </div>
+      </div>
+      <article id="page" class="page" lang="sv">
+        <header class="page-head">
+          <p class="chrome" id="kicker"></p>
+          <h1 id="book-title"></h1>
+          <p class="lede" id="about"></p>
+        </header>
+        <h2 class="chapter-title" id="chapter-title"></h2>
+        <p id="original-note" class="original-note" hidden></p>
+        <div class="book" id="book">
+          <button type="button" id="turn-back" class="turn" aria-label="Föregående sida">‹</button>
+          <div class="quire" id="quire">
+            <div class="leaf" id="leaf-left"></div>
+            <div class="leaf right" id="leaf-right"></div>
+          </div>
+          <button type="button" id="turn-forward" class="turn" aria-label="Nästa sida">›</button>
+        </div>
+        <div id="leaf-measure" class="leaf measure" aria-hidden="true"></div>
+        <div id="pdf-view" class="pdf-view" hidden>
+          <header class="pdf-bar">
+            <button type="button" id="pdf-side" aria-pressed="false" aria-label="Sidminiatyrer">▤</button>
+            <label class="pdf-jump">
+              <input id="pdf-page-no" inputmode="numeric" value="1" aria-label="Sida" />
+              <span id="pdf-page-count">/ 1</span>
+            </label>
+            <button type="button" id="pdf-zoom-out" aria-label="Zooma ut">−</button>
+            <button type="button" id="pdf-zoom-label" aria-expanded="false" aria-controls="pdf-zoom-menu">Bredd</button>
+            <button type="button" id="pdf-zoom-in" aria-label="Zooma in">+</button>
+            <button type="button" id="pdf-rotate" aria-label="Rotera medurs">↻</button>
+            <span class="pdf-bar-gap"></span>
+            <button type="button" id="pdf-download" aria-label="Ladda ner">↓</button>
+            <button type="button" id="pdf-print" aria-label="Skriv ut">⎙</button>
+            <button type="button" id="pdf-menu" aria-expanded="false" aria-label="Meny">⋮</button>
+            <div id="pdf-zoom-menu" class="pdf-menu" hidden>
+              <button type="button" data-zoom="width">Anpassa till bredd</button>
+              <button type="button" data-zoom="page">Anpassa till sida</button>
+              <button type="button" data-zoom="0.5">50%</button>
+              <button type="button" data-zoom="0.75">75%</button>
+              <button type="button" data-zoom="1">100%</button>
+              <button type="button" data-zoom="1.25">125%</button>
+              <button type="button" data-zoom="1.5">150%</button>
+              <button type="button" data-zoom="2">200%</button>
+            </div>
+            <div id="pdf-menu-panel" class="pdf-menu pdf-menu-end" hidden>
+              <button type="button" data-pdf="side">Sidminiatyrer</button>
+              <button type="button" data-pdf="width">Anpassa till bredd</button>
+              <button type="button" data-pdf="page">Anpassa till sida</button>
+              <button type="button" data-pdf="two">Två sidor</button>
+              <button type="button" data-pdf="rotate">Rotera medurs</button>
+              <button type="button" data-pdf="download">Ladda ner</button>
+              <button type="button" data-pdf="print">Skriv ut</button>
+            </div>
+          </header>
+          <div class="pdf-stage">
+            <aside id="pdf-thumbs" class="pdf-thumbs" hidden></aside>
+            <div id="pdf-scroll" class="pdf-scroll"></div>
+          </div>
+        </div>
+        <div id="film-view" class="film-view" hidden>
+          <video id="film" controls playsinline preload="auto"></video>
+          <audio id="film-audio" controls preload="auto" hidden></audio>
+          <p id="film-cue" class="film-cue"></p>
+        </div>
+        <div class="ask" id="ask">
+          <button type="button" id="ask-listen">Prata</button>
+          <input id="ask-text" maxlength="500" placeholder="Fråga berättaren om det här avsnittet" />
+          <button type="button" id="ask-send">Fråga</button>
+          <button type="button" data-ask="simpler">Enklare</button>
+          <button type="button" data-ask="metaphor">Metafor</button>
+          <button type="button" data-ask="research">Ta reda på</button>
+        </div>
+        <section id="artifacts" aria-label="Anteckningar"></section>
+        <div id="sentences" class="sentences" hidden></div>
+        <div id="original" class="original" hidden></div>
+      </article>
+    </section>
+    <footer class="player">
+      <div class="transport">
+        <button type="button" id="prev">Föregående</button>
+        <button type="button" id="play" class="play">Spela kapitlet</button>
+        <button type="button" id="next">Nästa</button>
+        <div class="speed">
+          <button type="button" id="speed" aria-expanded="false" aria-controls="speed-panel">1,00×</button>
+          <div id="speed-panel" class="speed-panel" hidden>
+            <p class="chrome">Hastighet</p>
+            <input id="speed-range" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="Hastighet" />
+            <div class="speed-picks">
+              <button type="button" data-speed="0.75">0,75×</button>
+              <button type="button" data-speed="1">1×</button>
+              <button type="button" data-speed="1.25">1,25×</button>
+              <button type="button" data-speed="1.5">1,5×</button>
+              <button type="button" data-speed="1.75">1,75×</button>
+              <button type="button" data-speed="2">2×</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p id="now" class="now"> </p>
+      <p id="progress" class="chrome"> </p>
+      <div class="mode" role="group" aria-label="Visning">
+        <button type="button" id="mode-film" data-mode="film" hidden>Video</button>
+        <button type="button" id="mode-karaoke" data-mode="karaoke" aria-pressed="true">Boken</button>
+        <button type="button" id="mode-original" data-mode="original" aria-pressed="false">Som filen</button>
+      </div>
+      <div class="zoom" role="group" aria-label="Textstorlek">
+        <button type="button" id="zoom-out" aria-label="Mindre text">−</button>
+        <span id="zoom-label">100%</span>
+        <button type="button" id="zoom-in" aria-label="Större text">+</button>
+      </div>
+      <div class="paper-set">
+        <button type="button" id="paper" aria-expanded="false" aria-controls="paper-panel">Papper</button>
+        <div id="paper-panel" class="paper-panel" hidden>
+          <div class="paper-picks" role="group" aria-label="Tema">
+            <button type="button" data-theme="white" aria-pressed="true">Vitt</button>
+            <button type="button" data-theme="sepia">Sepia</button>
+            <button type="button" data-theme="dim">Dämpat</button>
+            <button type="button" data-theme="dusk">Skymning</button>
+            <button type="button" data-theme="night">Natt</button>
+            <button type="button" data-theme="aged">Gammalt</button>
+            <button type="button" data-theme="digital">Digitalt</button>
+            <button type="button" data-theme="script">Skrivstil</button>
+          </div>
+          <label for="paper-color">Färg</label>
+          <input id="paper-color" type="color" value="#ffffff" aria-label="Färg på pappret" />
+        </div>
+      </div>
+      <button type="button" id="reading-mode" aria-pressed="false">Läsläge</button>
+      <button type="button" id="slip-open">Liten</button>
+    </footer>
+  </div>
+
+  <form id="sheet" class="sheet" hidden>
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-label="Lägg in text">
+      <div class="sheet-head">
+        <h2>Lägg in text</h2>
+        <button type="button" id="close-sheet" class="text">Stäng</button>
+      </div>
+      <label for="title">Titel, valfri</label>
+      <input id="title" maxlength="160" />
+      <label for="paste">Text</label>
+      <textarea id="paste" rows="12"></textarea>
+      <p id="sheet-error" class="sheet-error" hidden>Klistra in ett kapitel eller en hel text.</p>
+      <button type="submit">Öppna boken</button>
+    </div>
+  </form>
+
+  <div id="drop" class="drop" hidden>Släpp filen. Skald gör en bok av den.</div>
+  <div id="mark-menu" class="mark-menu" hidden>
+    <button type="button" data-mark="note">Note</button>
+    <button type="button" data-mark="highlight">Markering</button>
+    <button type="button" data-mark="ai">AI</button>
+    <input id="mark-comment" maxlength="500" placeholder="Kommentar" hidden />
+  </div>
+  <aside id="copilot" class="copilot" hidden aria-label="Copilot">
+    <div class="copilot-head">
+      <p class="chrome">Copilot</p>
+      <button type="button" id="copilot-close" class="text">Stäng</button>
+    </div>
+    <p id="copilot-quote" class="copilot-quote"></p>
+    <div id="copilot-log" class="copilot-log"></div>
+    <div class="copilot-tasks">
+      <button type="button" data-ai="rewrite">Skriv om</button>
+      <button type="button" data-ai="search">Sök på nätet</button>
+      <button type="button" data-ai="table">Tabell</button>
+    </div>
+    <form id="copilot-form">
+      <input id="copilot-prompt" maxlength="500" placeholder="Skriv till din AI" />
+      <button type="submit">Skicka</button>
+    </form>
+  </aside>
+  <p id="status" class="status" role="status"></p>
+  <button type="button" id="read-menu" class="read-menu" aria-expanded="false" aria-controls="read-drawer">Meny</button>
+  <aside id="read-drawer" class="read-drawer" hidden aria-label="Index och sidor">
+    <div class="read-drawer-tabs" role="tablist">
+      <button type="button" id="drawer-index" aria-pressed="true">Index</button>
+      <button type="button" id="drawer-pages" aria-pressed="false">Sidor</button>
+    </div>
+    <ol id="drawer-index-list"></ol>
+    <div id="drawer-page-list" class="drawer-pages" hidden></div>
+  </aside>
+  <button type="button" id="open-settings" class="open-settings" aria-expanded="false" aria-controls="gear">Inställningar</button>
+  <aside id="gear" class="gear" hidden aria-label="Inställningar">
+    <div class="gear-head">
+      <h2>Inställningar</h2>
+      <button type="button" id="close-settings" class="text">Stäng</button>
+    </div>
+    <p class="chrome">Bakgrund</p>
+    <button type="button" id="image-pick">Välj bild</button>
+    <button type="button" id="backdrop-pick">Välj video</button>
+    <button type="button" id="backdrop-clear" hidden>Återställ rummet</button>
+    <input id="image-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" hidden />
+    <input id="backdrop-file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.mkv" hidden />
+    <p class="chrome">PDF</p>
+    <label class="check"><input id="pdf-chrome" type="checkbox" checked /> Öppna en pdf som den inlämnade filen. Boken går att välja sen.</label>
+    <p class="chrome">Modell</p>
+    <form id="settings">
+      <p class="order">Uppgift: berättarröst. Den förstår texten och sätter tonen.</p>
+      <label for="mind">Modell</label>
+      <select id="mind">
+        <option value="ollama">Ollama på den här datorn</option>
+        <option value="grok">Grok</option>
+        <option value="flash">Flash</option>
+        <option value="opus">Opus</option>
+        <option value="own">Egen</option>
+      </select>
+      <div id="mind-key-row">
+        <label for="mind-key">Nyckel</label>
+        <input id="mind-key" type="password" autocomplete="off" spellcheck="false" />
+        <button type="button" id="save-mind">Spara nyckeln lokalt</button>
+        <p id="mind-key-note" class="chrome order"></p>
+      </div>
+      <div id="mind-own">
+        <label for="mind-base" class="own-only">Adress till den egna modellen</label>
+        <input id="mind-base" class="own-only" placeholder="https://" />
+        <label for="mind-model">Eget modellnamn</label>
+        <input id="mind-model" placeholder="till exempel grok-4" />
+      </div>
+      <label class="check"><input id="use-ai" type="checkbox" /> Låt nyckeln förstå texten</label>
+      <label class="check"><input id="improvise" type="checkbox" checked /> Berättaren får improvisera ett svar som passar avsnittet</label>
+      <label class="check"><input id="rewrite" type="checkbox" /> Skriv om texten. Av som standard, så en pdf visas som den är</label>
+      <div id="ollama-row">
+        <label for="ollama">Ollama på den här datorn</label>
+        <input id="ollama" name="ollama" value="http://127.0.0.1:11434" />
+        <label for="model">Ollama-modell</label>
+        <input id="model" name="model" placeholder="till exempel llama3.2" />
+      </div>
+      <p class="chrome">Röst</p>
+      <label for="narrator-voice">Berättarröst</label>
+      <select id="narrator-voice"><option value="">Standard</option></select>
+      <p class="order">Röster. Standard är de som redan finns, och du kan välja bort.</p>
+      <div id="voice-pool"></div>
+      <button type="submit">Spara</button>
+    </form>
+    <p class="chrome">Rollerna i boken</p>
+    <ul id="people"></ul>
+    <p id="voice-note" class="chrome order">Soniox om den svarar, annars Piper på bokens språk, annars Windows.</p>
+    <button type="button" id="fetch-voices">Hämta reservröster</button>
+    <label for="soniox-key">Soniox-nyckel</label>
+    <input id="soniox-key" type="password" autocomplete="off" spellcheck="false" />
+    <button type="button" id="save-soniox">Spara nyckeln lokalt</button>
+    <button type="button" id="soniox-voices">Hämta Soniox-röster</button>
+    <p class="chrome">Egen röst</p>
+    <p class="order">En kort inspelning av din egen röst, eller en röst du har lov att använda. En länk tas inte emot.</p>
+    <label for="clone-name">Namn på rösten</label>
+    <input id="clone-name" maxlength="80" />
+    <label for="clone-file">Ljud eller video</label>
+    <input id="clone-file" type="file" accept="audio/*,video/*,.wav,.mp3,.m4a,.flac,.ogg,.mp4,.mov,.webm,.mkv" />
+    <label class="check"><input id="clone-rights" type="checkbox" /> Jag har rätt att klona den här rösten</label>
+    <button type="button" id="clone-voice">Skapa rösten</button>
+    <button type="button" id="again">Analysera igen</button>
+  </aside>
+  <div class="voice-gain">
+    <span id="voice-gain-label">85</span>
+    <div class="voice-gain-track">
+      <input id="voice-gain" type="range" min="0" max="100" step="1" value="85" aria-label="Volym för berättarrösten" />
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

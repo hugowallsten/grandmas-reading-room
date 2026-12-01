@@ -1,0 +1,10 @@
+{
+  "skald": {
+    "command": "C:\\sökväg\\till\\hoglisaren\\.venv\\Scripts\\python.exe",
+    "args": ["-m", "skald.mcp_server"],
+    "cwd": "C:\\sökväg\\till\\hoglisaren",
+    "env": {
+      "PYTHONPATH": "C:\\sökväg\\till\\hoglisaren\\src"
+    }
+  }
+}
