@@ -15,8 +15,8 @@ The program used to be called Högläsaren. The package in the code is still cal
 To get the program, clone the repository:
 
 ```powershell
-git clone https://github.com/hugowallsten/hoglisaren.git
-cd hoglisaren
+git clone https://github.com/hugowallsten/grandmas-reading-room.git
+cd grandmas-reading-room
 ```
 
 ## See it

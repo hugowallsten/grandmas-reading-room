@@ -443,7 +443,7 @@ const HELP_LINKS = [
   "https://huggingface.co/rhasspy/piper-voices",
   "https://support.microsoft.com/en-us/accessibility/windows/narrator",
   "https://soniox.com",
-  "https://github.com/hugowallsten/hoglisaren",
+  "https://github.com/hugowallsten/grandmas-reading-room",
 ];
 
 function createWindow() {

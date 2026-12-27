@@ -15,8 +15,8 @@ Programmet hette förut Högläsaren. Paketet i koden heter fortfarande Skald, o
 Hämta programmet genom att klona repot:
 
 ```powershell
-git clone https://github.com/hugowallsten/hoglisaren.git
-cd hoglisaren
+git clone https://github.com/hugowallsten/grandmas-reading-room.git
+cd grandmas-reading-room
 ```
 
 ## Så ser det ut
