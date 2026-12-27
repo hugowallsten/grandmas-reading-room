@@ -400,7 +400,8 @@ def build_original(book_id: str, file: Path) -> dict:
     """Kopierar källan till Skalds hem och plockar ut sidor eller bilder."""
     suffix = file.suffix.lower()
     dest = sources_dir() / f"{book_id}{suffix}"
-    shutil.copyfile(file, dest)
+    if not (dest.exists() and dest.samefile(file)):
+        shutil.copyfile(file, dest)
     source_path = f"sources/{dest.name}"
     rows: list[dict] = []
     try:

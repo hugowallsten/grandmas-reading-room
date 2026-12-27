@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from skald.i18n import set_request, t
+
 import json
 import queue
 import sys
@@ -35,10 +37,10 @@ def main() -> int:
             try:
                 job = json.loads(text)
             except json.JSONDecodeError:
-                _reply({"ok": False, "error": "Ogiltig rad."})
+                _reply({"ok": False, "error": t("cli.bad_line")})
                 continue
             if not isinstance(job, dict):
-                _reply({"ok": False, "error": "Ogiltig rad."})
+                _reply({"ok": False, "error": t("cli.bad_line")})
                 continue
             command = str(job.get("cmd") or "speak")
             if command == "stop":
@@ -60,8 +62,9 @@ def main() -> int:
         job = jobs.get()
         if job is None:
             return 0
+        set_request(job.get("ui_lang"))
         if job.get("gen") != _generation:
-            _reply({"ok": False, "id": job.get("id"), "error": "Avbruten."})
+            _reply({"ok": False, "id": job.get("id"), "error": t("speaker.cancelled")})
             continue
         try:
             rate = job.get("rate")
@@ -92,7 +95,7 @@ def main() -> int:
         except Exception as exc:
             _reply({"ok": False, "id": job.get("id"), "error": str(exc)})
             continue
-        message = "" if code == 0 else "Rösten kunde inte läsa meningen."
+        message = "" if code == 0 else t("speaker.failed")
         _reply({"ok": code == 0, "id": job.get("id"), "error": message})
 
 

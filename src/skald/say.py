@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from skald.i18n import t
+
 import json
 import sys
 
@@ -14,10 +16,10 @@ def main() -> int:
     try:
         job = json.loads(sys.stdin.read() or "{}")
     except json.JSONDecodeError:
-        sys.stderr.write("Ogiltig uppläsning.")
+        sys.stderr.write(t("say.bad_job"))
         return 1
     if not isinstance(job, dict):
-        sys.stderr.write("Ogiltig uppläsning.")
+        sys.stderr.write(t("say.bad_job"))
         return 1
     text = str(job.get("text") or "").strip()
     if not text:
@@ -30,7 +32,7 @@ def main() -> int:
         rate = int(rate)
         volume = int(volume)
     except (TypeError, ValueError):
-        sys.stderr.write("Tempo eller styrka är ogiltig.")
+        sys.stderr.write(t("say.bad_numbers"))
         return 1
     return speak(
         text,

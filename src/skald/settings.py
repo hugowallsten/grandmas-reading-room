@@ -7,6 +7,8 @@ import re
 from urllib.parse import urlparse
 
 from skald.errors import SkaldError
+from skald.i18n import choice as lang_choice
+from skald.i18n import t
 from skald.paths import ensure_home, settings_path
 from skald.voices import safe_voice_name
 
@@ -23,6 +25,8 @@ _DEFAULTS = {
     "voice_pool": [],
     "improvise": True,
     "rewrite": False,
+    "talk": False,
+    "lang": "auto",
 }
 
 
@@ -31,24 +35,24 @@ def _local_base(base: str) -> str:
     if not raw:
         return _DEFAULTS["ollama_base"]
     if not (raw.startswith("http://") or raw.startswith("https://")):
-        raise SkaldError("Ollama-adressen måste börja med http://")
+        raise SkaldError(t("set.ollama_http"))
     host = (urlparse(raw).hostname or "").lower()
     if host not in {"127.0.0.1", "localhost", "::1"}:
-        raise SkaldError("Skald pratar bara med Ollama på den här datorn.")
+        raise SkaldError(t("set.ollama_local"))
     return raw[:200]
 
 
 def _model(value: str) -> str:
     model = (value or "").strip()
     if not re.fullmatch(r"[A-Za-z0-9_.:/\-]{0,80}", model):
-        raise SkaldError("Modellnamnet ser ogiltigt ut.")
+        raise SkaldError(t("set.bad_model"))
     return model
 
 
 def _mind(value: str) -> str:
     mind = (value or "").strip().lower()
     if mind not in _MINDS:
-        raise SkaldError("Välj Ollama, Grok, Flash eller en egen modell.")
+        raise SkaldError(t("set.pick_mind"))
     return mind
 
 
@@ -57,10 +61,10 @@ def _mind_base(value: str) -> str:
     if not raw:
         return ""
     if not (raw.startswith("http://") or raw.startswith("https://")):
-        raise SkaldError("Adressen måste börja med http:// eller https://")
+        raise SkaldError(t("set.base_http"))
     host = (urlparse(raw).hostname or "").lower()
     if raw.startswith("http://") and host not in {"127.0.0.1", "localhost", "::1"}:
-        raise SkaldError("En egen adress på nätet måste vara https.")
+        raise SkaldError(t("set.base_https"))
     return raw.rstrip("/")
 
 
@@ -80,8 +84,8 @@ def load() -> dict:
     data: dict = {}
     if path.exists():
         try:
-            loaded = json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
+            loaded = json.loads(path.read_text(encoding="utf-8-sig"))
+        except ValueError:
             loaded = {}
         if isinstance(loaded, dict):
             data = loaded
@@ -119,6 +123,9 @@ def load() -> dict:
         out["improvise"] = bool(data.get("improvise"))
     if "rewrite" in data:
         out["rewrite"] = bool(data.get("rewrite"))
+    if "talk" in data:
+        out["talk"] = bool(data.get("talk"))
+    out["lang"] = lang_choice(data.get("lang"))
     out["engine"] = "sapi"
     from skald.mind import key_is_set
 
@@ -128,7 +135,7 @@ def load() -> dict:
 
 def save(patch: dict) -> dict:
     if not isinstance(patch, dict):
-        raise SkaldError("Inställningarna måste vara ett objekt.")
+        raise SkaldError(t("set.not_object"))
     current = load()
     if "use_ai" in patch:
         current["use_ai"] = bool(patch["use_ai"])
@@ -150,6 +157,10 @@ def save(patch: dict) -> dict:
         current["improvise"] = bool(patch.get("improvise"))
     if "rewrite" in patch:
         current["rewrite"] = bool(patch.get("rewrite"))
+    if "talk" in patch:
+        current["talk"] = bool(patch.get("talk"))
+    if "lang" in patch:
+        current["lang"] = lang_choice(patch.get("lang"))
     current["engine"] = "sapi"
     stored = {key: current[key] for key in _DEFAULTS}
     ensure_home()

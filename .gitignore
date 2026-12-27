@@ -8,3 +8,4 @@ desktop/node_modules/
 *.key
 soniox-voices.json
 .skald/
+desktop/dev/shots/

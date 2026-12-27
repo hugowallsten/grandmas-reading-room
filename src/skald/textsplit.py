@@ -6,6 +6,8 @@ import html
 import re
 from dataclasses import dataclass
 
+from skald.i18n import t
+
 _HEADING = re.compile(
     r"^(?:#{1,3}[ \t]+\S.*|(?:kapitel|chapter|kap\.)[ \t]+(?:\d+|[IVXLCDM]+)\b.*|del[ \t]+\d+\b.*)$",
     re.IGNORECASE,
@@ -47,7 +49,7 @@ def is_heading(line: str) -> bool:
 
 def clean_heading(line: str) -> str:
     title = re.sub(r"^#{1,3}[ \t]+", "", (line or "").strip()).strip()
-    return title[:120] or "Kapitel"
+    return title[:120] or t("split.chapter")
 
 
 def guess_language(text: str) -> str:
@@ -152,13 +154,13 @@ def split_chapters(text: str, *, bare_chunk: int = 4500) -> list[ChapterDraft]:
         flush()
         preface_text = "\n".join(preface).strip()
         if len(preface_text) > 80:
-            blocks.insert(0, ("Inledning", preface_text))
+            blocks.insert(0, (t("split.intro"), preface_text))
         return _numbered(blocks)
 
     pieces = _chunk(full, bare_chunk)
     if len(pieces) <= 1:
-        return _numbered([("Hela texten", full)])
-    return _numbered([(f"Del {index}", piece) for index, piece in enumerate(pieces, start=1)])
+        return _numbered([(t("split.whole"), full)])
+    return _numbered([(t("split.part", index=index), piece) for index, piece in enumerate(pieces, start=1)])
 
 
 _CONTENTS = re.compile(

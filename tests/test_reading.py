@@ -28,12 +28,12 @@ def test_chapters_follow_headings_and_skip_a_short_title():
     assert "Bryggan" not in chapters[0].body
 
 
-def test_long_text_without_headings_becomes_parts():
+def test_long_text_without_headings_becomes_parts(lang):
     paragraph = "Hon gick längs ån och räknade stenar tills kvällen kom."
     text = "\n\n".join([paragraph] * 12)
     chapters = split_chapters(text, bare_chunk=180)
     assert len(chapters) > 1
-    assert chapters[0].title == "Del 1"
+    assert chapters[0].title == {"sv": "Del 1", "en": "Part 1"}[lang]
 
 
 def test_markdown_and_html_become_chapters():
@@ -179,14 +179,18 @@ def test_saved_voice_survives_a_new_analysis():
     assert kept["ok"]
 
 
-def test_prepare_reads_chapter_with_feeling_and_two_voices():
+def test_prepare_reads_chapter_with_feeling_and_two_voices(lang):
+    save({"rewrite": True})
     book = import_sample()
     book_id = book["book"]["book_id"]
     prepared = prepare_chapter(book_id, book["book"]["suggested_position"], voices=VOICES)
-    assert prepared["segments"][0]["text"] == "Kapitel 1"
-    elsa = next(segment for segment in prepared["segments"] if "vågorna" in segment["text"])
+    assert book["book"]["title"] == {"sv": "Bryggan", "en": "The Jetty"}[lang]
+    assert prepared["segments"][0]["text"] == {"sv": "Kapitel 1", "en": "Chapter 1"}[lang]
+    elsa = next(segment for segment in prepared["segments"] if {"sv": "vågorna", "en": "waves"}[lang] in segment["text"])
     aron = next(segment for segment in prepared["segments"] if segment["speaker"] == "Aron")
-    assert elsa["emotion_label"] == "viskning"
+    assert elsa["speaker"] == "Elsa"
+    assert elsa["emotion_label"] == {"sv": "viskning", "en": "whisper"}[lang]
+    assert prepared["segments"][0]["speaker"] == "Berättare"
     assert elsa["voice_name"] != prepared["segments"][0]["voice_name"]
     assert elsa["rate"] == -2
     assert aron["voice_name"]
@@ -205,8 +209,10 @@ def test_voice_list_parses_one_object_or_many():
     assert many[0]["name"].startswith("Microsoft Bengt")
 
 
-def test_cli_sample_is_json():
+@pytest.mark.parametrize("code, chapter", [("sv", "Kapitel 1"), ("en", "Chapter 1")])
+def test_cli_sample_is_json(code, chapter):
     env = os.environ.copy()
+    env["SKALD_LANG"] = code
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src"))
     env["PYTHONPATH"] = root
     env["PYTHONIOENCODING"] = "utf-8"
@@ -222,7 +228,7 @@ def test_cli_sample_is_json():
     payload = json.loads(proc.stdout)
     assert proc.returncode == 0
     assert payload["ok"]
-    assert payload["chapters"][0]["title"] == "Kapitel 1"
+    assert payload["chapters"][0]["title"] == chapter
 
 
 def test_catalog_card_has_three_sentences_and_a_level():
@@ -246,6 +252,43 @@ def test_slower_tempo_lengthens_speech_without_changing_pitch_path():
     assert paced_rate(0, 1) == 0
     assert paced_rate(0, 0.5) < 0
     assert paced_rate(0, 2) > paced_rate(0, 1)
+
+
+def test_a_heading_waits_half_a_second_and_punctuation_breathes():
+    from skald.prosody import clauses, pause_for
+
+    assert pause_for("Kapitel", heading=True) == 220
+    assert pause_for("Han gick hem.") > pause_for("Han gick,")
+    assert pause_for("Han gick,") <= 80
+    assert clauses("Han stannade, såg sig om och gick.") == ["Han stannade,", "såg sig om och gick."]
+
+
+def test_the_narrator_hears_the_line_without_changing_it():
+    from skald.perform import NARRATOR, as_written
+    from skald.prosody import narrate
+
+    assert narrate("Vad hände egentligen?") == "wonder"
+    assert narrate("Han skrek rakt ut!") == "anger"
+    assert narrate("Hon viskade det bara för honom…") == "whisper"
+    kept = as_written("Vad hände egentligen? Hon sa hej till alla i rummet.")
+    assert kept[0]["text"] == "Vad hände egentligen?"
+    assert kept[0]["emotion"] == "wonder"
+    assert kept[1]["text"] == "Hon sa hej till alla i rummet."
+    assert kept[1]["emotion"] == "calm"
+    assert all(part["speaker"] == NARRATOR for part in kept)
+
+
+def test_the_key_only_colors_the_narrator(monkeypatch):
+    from skald.ai import inhabit
+
+    monkeypatch.setattr("skald.ai.understanding_ready", lambda: True)
+    monkeypatch.setattr(
+        "skald.ai._feel",
+        lambda prompt, timeout: {"emotions": ["grief", "joy"]},
+    )
+    assert inhabit(["Hon grät.", "Sen skrattade hon."]) == ["grief", "joy"]
+    monkeypatch.setattr("skald.ai._feel", lambda prompt, timeout: {"emotions": ["grief"]})
+    assert inhabit(["Hon grät.", "Sen skrattade hon."]) is None
 
 
 def test_a_pdf_is_read_as_written_until_rewrite_is_on():
@@ -299,3 +342,16 @@ def test_delete_book_removes_the_book_and_its_chapters():
     assert all(item["book_id"] != book_id for item in list_books()["books"])
     with pytest.raises(SkaldError):
         get_book(book_id)
+
+
+def test_a_thrown_book_leaves_no_text_or_cover_behind(skald_home):
+    from skald.library import delete_book, import_sample, list_books
+
+    book_id = import_sample()["book"]["book_id"]
+    assert (skald_home / "texts" / f"{book_id}.txt").is_file()
+    assert list((skald_home / "covers").glob(f"{book_id}.*"))
+    delete_book(book_id)
+    assert list_books()["books"] == []
+    assert not (skald_home / "texts" / f"{book_id}.txt").exists()
+    assert not list((skald_home / "covers").glob(f"{book_id}.*"))
+    assert not (skald_home / "images" / book_id).exists()

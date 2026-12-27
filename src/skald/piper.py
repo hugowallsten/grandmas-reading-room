@@ -11,6 +11,7 @@ import wave
 from pathlib import Path
 
 from skald.errors import SkaldError
+from skald.i18n import t
 from skald.paths import clip_path, ensure_home
 
 # Officiella modeller i rhasspy/piper-voices. En talare, medium, 22 kHz.
@@ -33,7 +34,8 @@ _ALBA_ONNX, _ALBA_JSON = _model("en", "en_GB", "alba")
 CATALOG = (
     {
         "id": "sv_SE-nst-medium",
-        "label": "Nst · svensk berättare",
+        "label": "Nst",
+        "tag": "sv_narrator",
         "gender": "Male",
         "culture": "sv-SE",
         "license": "CC0",
@@ -42,16 +44,18 @@ CATALOG = (
     },
     {
         "id": "sv_SE-lisa-medium",
-        "label": "Lisa · svenska",
+        "label": "Lisa",
+        "tag": "sv",
         "gender": "Female",
         "culture": "sv-SE",
-        "license": "se modellkort",
+        "license": "",
         "onnx": _LISA_ONNX,
         "config": _LISA_JSON,
     },
     {
         "id": "sv_SE-alma-medium",
-        "label": "Alma · svenska",
+        "label": "Alma",
+        "tag": "sv",
         "gender": "",
         "culture": "sv-SE",
         "license": "CC BY 4.0",
@@ -60,28 +64,31 @@ CATALOG = (
     },
     {
         "id": "en_US-lessac-medium",
-        "label": "Lessac · engelsk reserv",
+        "label": "Lessac",
+        "tag": "en_backup",
         "gender": "Female",
         "culture": "en-US",
-        "license": "se modellkort",
+        "license": "",
         "onnx": _LESSAC_ONNX,
         "config": _LESSAC_JSON,
     },
     {
         "id": "en_US-ryan-medium",
-        "label": "Ryan · engelsk reserv",
+        "label": "Ryan",
+        "tag": "en_backup",
         "gender": "Male",
         "culture": "en-US",
-        "license": "se modellkort",
+        "license": "",
         "onnx": _RYAN_ONNX,
         "config": _RYAN_JSON,
     },
     {
         "id": "en_GB-alba-medium",
-        "label": "Alba · engelsk reserv",
+        "label": "Alba",
+        "tag": "en_backup",
         "gender": "Female",
         "culture": "en-GB",
-        "license": "se modellkort",
+        "license": "",
         "onnx": _ALBA_ONNX,
         "config": _ALBA_JSON,
     },
@@ -97,10 +104,10 @@ def voice_name(voice_id: str) -> str:
 def voice_id(name: str) -> str:
     prefix = "piper:"
     if not (name or "").startswith(prefix):
-        raise SkaldError("Det är ingen Piper-röst.")
+        raise SkaldError(t("piper.not_piper"))
     found = name[len(prefix):]
     if found not in _BY_ID:
-        raise SkaldError("Den rösten finns inte bland Skalds svenska berättarröster.")
+        raise SkaldError(t("piper.unknown_voice"))
     return found
 
 
@@ -129,11 +136,11 @@ def as_voices() -> list[dict]:
     for item in CATALOG:
         rows.append({
             "name": voice_name(item["id"]),
-            "label": item["label"],
+            "label": f"{item['label']} · {t('voice.tag.' + item['tag'])}",
             "gender": item["gender"],
             "culture": item["culture"],
             "engine": "piper",
-            "license": item["license"],
+            "license": item["license"] or t("piper.license_card"),
             "downloaded": downloaded(item),
         })
     return rows
@@ -160,14 +167,14 @@ def _fetch(url: str, dest: Path) -> None:
                     break
                 total += len(chunk)
                 if total > 80_000_000:
-                    raise SkaldError("Röstfilen är för stor.")
+                    raise SkaldError(t("piper.too_big"))
                 handle.write(chunk)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         temporary.unlink(missing_ok=True)
-        raise SkaldError(f"Kunde inte hämta rösten. {exc}") from exc
+        raise SkaldError(t("piper.fetch_failed", detail=exc)) from exc
     if not temporary.is_file() or temporary.stat().st_size < 50:
         temporary.unlink(missing_ok=True)
-        raise SkaldError("Röstfilen kom tom tillbaka.")
+        raise SkaldError(t("piper.empty"))
     temporary.replace(dest)
 
 
@@ -175,7 +182,7 @@ def download(ids: list[str] | None = None) -> dict:
     wanted = list(ids or [item["id"] for item in CATALOG])
     unknown = [item for item in wanted if item not in _BY_ID]
     if unknown:
-        raise SkaldError("Okänd röst: " + ", ".join(unknown))
+        raise SkaldError(t("piper.unknown_ids", names=", ".join(unknown)))
     ready = []
     for voice_id_value in wanted:
         item = _BY_ID[voice_id_value]
@@ -184,7 +191,7 @@ def download(ids: list[str] | None = None) -> dict:
             _fetch(item["config"], config)
             if not config_is_json(config):
                 config.unlink(missing_ok=True)
-                raise SkaldError("Röstens inställningsfil var inte JSON.")
+                raise SkaldError(t("piper.bad_config"))
             _fetch(item["onnx"], onnx)
         ready.append({
             "id": item["id"],
@@ -201,7 +208,17 @@ def delivery(rate: int, emotion: str, tempo: float = 1.0) -> dict:
 
     paced = max(-10, min(10, int(rate)))
     pace = user_tempo(tempo)
-    length = max(0.45, min(2.1, (1.0 - (paced * 0.045)) / pace))
+    feel = {
+        "whisper": 1.2,
+        "grief": 1.18,
+        "wonder": 1.08,
+        "calm": 1.0,
+        "tense": 0.94,
+        "fear": 0.92,
+        "joy": 0.9,
+        "anger": 0.84,
+    }.get(emotion or "calm", 1.0)
+    length = max(0.45, min(2.1, ((1.0 - (paced * 0.045)) / pace) * feel))
     noise_w = {
         "whisper": 0.3,
         "grief": 0.4,
@@ -218,7 +235,7 @@ def delivery(rate: int, emotion: str, tempo: float = 1.0) -> dict:
 
 def _load(item: dict):
     if not piper_installed():
-        raise SkaldError("Piper saknas. Kör: py -3 -m pip install piper-tts")
+        raise SkaldError(t("piper.missing"))
     cached = _loaded.get(item["id"])
     if cached is not None:
         return cached
@@ -286,16 +303,16 @@ def synthesize(text: str, name: str, rate: int, volume: int, emotion: str, tempo
     except SkaldError:
         raise
     except Exception as exc:
-        raise SkaldError(f"Piper kunde inte läsa meningen. {exc}") from exc
+        raise SkaldError(t("piper.read_failed", detail=exc)) from exc
     if not wav_path.is_file() or wav_path.stat().st_size < 44:
-        raise SkaldError("Piper gav ingen ljudfil.")
+        raise SkaldError(t("piper.no_audio"))
     scale_wav(wav_path, volume)
     return wav_path
 
 
 def play(wav_path: Path) -> None:
     if sys.platform != "win32":
-        raise SkaldError("Piper spelas upp med Windows ljud just nu.")
+        raise SkaldError(t("piper.windows_audio"))
     import winsound
 
     winsound.PlaySound(str(wav_path), winsound.SND_FILENAME)

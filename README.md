@@ -1,36 +1,57 @@
-# Högläsaren
+# Grandma's Reading Room – offline read-aloud app with text-to-speech
 
-Högläsaren är ett program för den egna datorn. Det läser böcker högt, visar pdf-sidan som den är, och kan göra en bok av en film eller en ljudfil. Allt stannar på datorn. Inget konto behövs.
+*På svenska: [README.sv.md](README.sv.md). In Swedish the app is called Mormors Läsesal.*
 
-Fönstret heter Högläsaren. Paketet i koden heter Skald.
+Grandma's Reading Room is a program for your own computer. It reads books aloud, shows a PDF page the way it looks, and can make a book out of a film or a sound file. Everything stays on the computer. No account is needed.
 
-## Det här behöver du
+**Keywords:** text-to-speech (TTS), read aloud, audiobook maker, PDF reader, EPUB reader, offline, local-first, Piper, Whisper, accessibility, Windows.
 
-- Windows 10 eller 11
-- [Python 3.11 eller nyare](https://www.python.org/downloads/). Kryssa i **Add python.exe to PATH** vid installationen.
-- [Node.js 20 eller nyare](https://nodejs.org/), så att fönstret kan starta.
-- Ungefär 2 GB ledigt diskutrymme när rösterna och en bok har lagts in.
+Grandma is the librarian who does the reading. She is a purple speech bubble with curly white hair and reading glasses. She greets you at the shelf, sits beside the book while she reads, and tells you when something is waiting or has gone wrong.
 
-Appen är byggd för Windows. Windows egna röster finns bara där. På en annan dator kan fönstret ändå starta om Python och Node finns, men då behövs Piper-rösterna nedan.
+The program used to be called Högläsaren. The package in the code is still called Skald, and the library still lives in `.skald`, so the books you already have are still there.
 
-## Kom igång
-
-Öppna PowerShell i mappen du just klonade och kör:
+To get the program, clone the repository:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\starta.ps1
+git clone https://github.com/hugowallsten/hoglisaren.git
+cd hoglisaren
 ```
 
-Första gången tar det en stund. Skriptet gör fyra saker:
+## Language
 
-1. Skapar en Python-miljö i `.venv`.
-2. Installerar läsningen, pdf-stödet, Piper-rösterna och avlyssningen av film och ljud.
-3. Installerar fönstret (`desktop\node_modules`).
-4. Öppnar Högläsaren i helskärm.
+The app comes in English and Swedish. It starts in Swedish on a Swedish computer and in English everywhere else. To choose yourself, open **Settings** and pick **Auto**, **English** or **Svenska** under **Language**. Everything changes at once: the name, the buttons, the date stamps, the messages and what Grandma says. The choice is remembered.
 
-Nästa gång räcker samma kommando. Då startar den bara, om inget saknas.
+The books are not translated. A book is read in the language it was written in.
 
-Vill du göra stegen själv:
+The same choice is saved as `lang` (`auto`, `en` or `sv`) in `settings.json`, so the command line and the MCP server follow it too. `SKALD_LANG=en` or `SKALD_LANG=sv` overrides it for one run.
+
+## What you need
+
+- Windows 10 or 11
+- [Python 3.11 or newer](https://www.python.org/downloads/). Tick **Add python.exe to PATH** when installing.
+- [Node.js 22.12 or newer](https://nodejs.org/), so the window can start.
+- About 2 GB of free disk space once the voices and one book are in.
+
+The app is built for Windows. Windows' own voices exist only there. On another computer the window can still start if Python and Node are installed, but then you need the Piper voices below.
+
+## Getting started
+
+Open PowerShell in the folder you cloned and run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
+```
+
+The first run takes a while. The script does four things:
+
+1. Creates a Python environment in `.venv`.
+2. Installs the reading, the PDF support, the Piper voices and the listening for film and sound.
+3. Installs the window (`desktop\node_modules`).
+4. Opens Grandma's Reading Room in full screen.
+
+Next time the same command is enough. It just starts, unless something is missing.
+
+If you would rather do the steps yourself:
 
 ```powershell
 py -3 -m venv .venv
@@ -41,157 +62,238 @@ npm install
 npm start
 ```
 
-Stäng fönstret med krysset uppe till höger på hyllan. Minusförminskar.
+Close the window with the cross at the top right of the shelf. The minus sign next to it minimizes. **Full**, **Half** and **Small** choose how large the window is, and **Screen** moves it to the next screen.
 
-## Så använder du den
+The window fetches nothing from the internet. The typefaces are the computer's own, so it looks the same without a connection.
 
-### Hyllan
+## How to use it
 
-Första sidan är biblioteket.
+### The shelf
 
-- **Lägg in text** klistrar in en text och gör en bok.
-- **Öppna fil** tar en pdf, epub, docx, txt, md eller html.
-- Dra en fil till fönstret. En film eller en ljudfil blir också en bok, se nedan.
-- **Upp** och **Ner** bläddrar i hyllan.
-- Dra en bok upp eller ner för att byta ordning.
-- Håll in en bok så kan du slänga den eller flytta den till en annan hylla.
-- **Ny hylla** ligger bland flikarna.
-- Håll musen över en bok så kommer ett kort med titel, datum, författare, en kort beskrivning och svårighetsgrad, när det finns.
+The first page is the library, arranged as a card catalog. Each book is a drawer with the title and author on the label. If you have read the book to the end, the level is shown there, with the date of the latest reading stamped above it.
 
-### Läsa
+Grandma sits at the top right and says hello. Press her to hear the name of the program.
 
-Öppna en bok. Texten ligger på två sidor. Krysset uppe till höger lämnar boken och går tillbaka till hyllan. Nästa gång du öppnar programmet fortsätter det där du slutade.
+- **Add text** pastes a text in and makes a book.
+- **Open file** takes a pdf, epub, docx, txt, md or html.
+- Drag a file onto the window. A film or a sound file becomes a book too, see below.
+- **Try The Jetty** adds a short sample book. In Swedish the sample is Bryggan.
+- **Up** and **Down** scroll the catalog when the drawers do not fit.
+- Press and hold a book and drag it up or down to change the order.
+- Press and hold a book, or right-click it, to move it to another shelf or throw it away. You can also drag it to **Drop here to throw away**. Grandma's Reading Room always asks before a book is thrown away.
+- **New shelf** is among the tabs.
+- Hold the mouse over a book to see its library card: title, author, date, a short description, difficulty, level, and stamps for the latest times you read it to the end. Six stamps at most are kept.
+- If the shelf is empty Grandma says so, and tells you how to add a book.
 
-Längst ner ligger knapparna i en rad:
+With the keyboard: Tab goes to the books, the up and down arrows go to the next and previous one, Enter opens, Shift+F10 opens the move menu and Delete throws away.
 
-| Knapp | Gör |
+### Reading
+
+Open a book. The text is laid out on two pages, or one page in a narrow window. **Shelf ×** at the top right leaves the book and goes back to the shelf. Escape does the same, but first closes any open menu or panel. The next time you open the program it carries on where you stopped.
+
+The buttons are at the bottom. In a narrow window they become two rows, and the lower one can be dragged sideways.
+
+| Button | What it does |
 | --- | --- |
-| Föregående / Nästa | Hoppar en mening, eller till nästa kapitel när meningen tar slut |
-| Spela kapitlet | Läser högt. Samma knapp pausar |
-| Hastighet | 0,5 till 2 gånger. Rösten blir långsammare eller snabbare, den blir inte mörkare eller ljusare |
-| Boken | Texten på papper |
-| Som filen | Pdf:en som den ser ut, med figurer |
-| − / procent / + | Textstorlek. Samma sak med Ctrl och mushjulet. Ctrl och 0 ställer tillbaka till 100 % |
-| Papper | Vitt, sepia, dämpat, skymning, natt och några till. Mörka val dämpar också pdf-bilden |
-| Liten | Ett litet fönster som ligger över andra program, med meningen som läses |
+| Previous / Next | Jumps one sentence, or to the next chapter when the sentences run out. The left and right arrows do the same |
+| Play chapter | Reads aloud. The same button pauses. So does the space bar |
+| Talk | Control with your voice: pause, start, rewind, restart the paragraph or the page |
+| Speed | 0.5 to 2 times. The voice gets slower or faster, not lower or higher |
+| Back / Forward | Turns one spread, or one PDF page. Page Up and Page Down turn the pages too, as do the arrows at the edge of the page |
+| Index | The chapters and your notes. **Menu** at the top left opens the same list, with the **Pages** tab |
+| Book | The text on paper |
+| Original | The PDF the way it looks, with its figures |
+| − / percent / + | Text size. The same with Ctrl and the mouse wheel. Ctrl and 0, or a click on the percentage, goes back to 100% |
+| Paper | White, sepia, dimmed, aged, screen, handwriting, dusk and night, or a color of your own. Screen and handwriting change the typeface too. Dark choices dim the PDF picture |
+| Grandma | Shows or hides Grandma and her library card. The choice is remembered |
+| Small reader | A small window that stays on top of other programs, with the sentence being read |
 
-Volymen sitter alltid till höger, som ett lodrätt reglage. Uppåt är högre.
+The row above the buttons shows the book's level and goal, who is reading with which voice, and which sentence you are on.
 
-Medan den läser ritas två röda linjer, en över stycket och en under. Mitten är genomskinlig. Linjerna flyttar sig när nästa stycke börjar. De följer inte ett enstaka ord.
+The volume is always on the right, as a vertical slider. Up is louder. The first time it is set to 85.
 
-### Pdf
+Click a sentence to carry on from there.
 
-En pdf öppnas som sidor, inte som omskriven text. Bilderna är samma som i filen. Du kan markera texten på sidan. Ett klick på ett ord hoppar till den meningen.
+### Grandma and the library card
 
-Bara sidan du ser och fem sidor framåt ritas upp. Resten ritas när du bläddrar dit, så en tjock fil inte läggs in i minnet på en gång.
+Grandma sits to the right of the book, or below it in a narrow window. In front of her is a library card, and on it is the sentence being read right now. The card changes when the next sentence begins, the word being spoken is marked, and a long sentence scrolls line by line. At the top it says who is speaking, and the stamp shows which sentence it is.
 
-**Skriv om texten** i inställningarna är av. Slå på den och spara bara om du vill att kapitlet ska delas om till repliker. Annars läses orden som de står.
+Her face shows what is going on:
 
-### Film och ljud
+- She waits and blinks until you press Play.
+- She reads. Her mouth moves with the words and her eyes follow the line.
+- When paused she looks up over her glasses.
+- In talk mode she listens. What you say or choose appears in a green bubble opposite her card.
+- When the book has been read to the end she is glad.
+- If something goes wrong she looks puzzled, and the card explains what happened.
+- While something is being prepared she stamps.
 
-Släpp en mp4, mov, webm, mkv, m4v, mp3, m4a, wav, aac, flac eller ogg på hyllan. Filen lyssnas av på den här datorn. Första gången hämtas en liten talmodell, och det kan ta en stund.
+The book is read exactly as it is written. Only Grandma's own words are hers. She speaks English or Swedish, whichever the app is set to.
 
-Sedan finns två lägen:
+The **Grandma** button in the bottom row hides her and the card, so the book gets the full width. Messages then appear in a small bubble at the bottom. Press again to show her.
 
-- **Video** eller **Ljud** spelar filen, med raden som sägs under bilden.
-- **Boken** är hela avskriften, uppdelad i stycken, så den går att läsa efteråt.
+If you have set the computer to reduce motion, Grandma stands still. Her expressions still change.
 
-Avlyssningen kräver tillägget `hearing` (faster-whisper). `scripts\starta.ps1` tar med det.
+While it reads, two red lines are drawn, one above the paragraph and one below. The middle is transparent. The lines move when the next paragraph begins. They do not follow a single word.
 
-### Inställningar
+### PDF
 
-Knappen **Inställningar** sitter uppe till vänster och kan stå öppen.
+A PDF opens as pages, not as rewritten text. The pictures are the ones in the file. A click on a word jumps to that sentence.
 
-- Modell för att förstå texten: Ollama på den här datorn, eller en egen adress. Molnvalen ber om en nyckel. Nyckeln sparas i Högläsarens hem, inte i den här mappen.
-- Berättarröst, och vilken röst varje roll får.
-- **Skriv om texten** är av tills du sparar den påslagen.
+Drag across a few words to select them. Then you can put a **Note** or a **Highlight** there, or ask the model about the passage with **AI**. **Note** in the bottom row puts a yellow note on the page you are looking at. The notes are listed in the index as well.
 
-Ollama, om du vill använda den, ska köra på `http://127.0.0.1:11434`. Adressen får inte peka någon annanstans. Utan Ollama delar programmet kapitel och meningar själv.
+Only the page you are looking at and the five pages after it are drawn. The rest are drawn when you turn to them, so a thick file is not loaded into memory all at once.
 
-### Telefonen
+**Rewrite the text** in the settings is off. Turn it on and save only if you want the chapter divided again into lines of dialogue. Otherwise the words are read as written.
 
-**Till telefonen** visar en länk och en QR-kod. Öppna den i Chrome på telefonen, i samma nät. Telefonen läser med telefonens egen röst. Fönstret på datorn läser med Piper eller Windows.
+### Film and sound
 
-## Röster
+Drop an mp4, mov, webm, mkv, m4v, mp3, m4a, wav, aac, flac or ogg on the shelf. The file is listened through on this computer. The first time, a small speech model is downloaded, and that can take a while.
 
-Svenska böcker får tre Piper-röster, hämtade till hemmet (se nedan):
+After that there are two modes:
 
-| Röst | Roll | Licens |
+- **Video** or **Sound** plays the file, with the line being spoken under the picture.
+- **Book** is the whole transcript, divided into paragraphs, so it can be read afterwards.
+
+Listening needs the `hearing` extra (faster-whisper). `scripts\start.ps1` includes it.
+
+### Settings
+
+The **Settings** button is at the top left and can stay open while you read.
+
+- The language: Auto, English or Svenska.
+- The picture behind the catalog, and whether a PDF should open as the original or as a book. The reading room's own bookshelves are used unless you choose a picture.
+- The model for understanding the text: Ollama on this computer, or an address of your own. The cloud choices ask for a key. The key is saved in the library's folder, not in this folder.
+- The narrator's voice, which voices may be used, and which voice each character in the open book gets.
+- **Rewrite the text** is off until you save it turned on.
+- Backup voices, Soniox and a voice of your own.
+
+Ollama, if you want to use it, has to run at `http://127.0.0.1:11434`. The address may not point anywhere else. Without Ollama the program divides chapters and sentences by itself.
+
+### No network server
+
+The app opens no port on your network. Nothing on your phone or another computer can reach your books.
+
+## Voices
+
+Swedish books get three Piper voices, downloaded to the library's folder (see below):
+
+| Voice | Part | License according to the model card |
 | --- | --- | --- |
-| Nst | Berättaren | CC0, tränad av KBLab |
-| Lisa | Nästa roll | Se modellkortet |
-| Alma | Rollen efter det | CC BY 4.0 |
+| Nst | The narrator | CC0, trained by KBLab |
+| Lisa | The next character | Unverified. The model card states no license |
+| Alma | The character after that | CC BY 4.0, Daniel Nylander, trained on NST's Swedish speech data |
 
-Engelska, och reserven när en svensk röst saknas: Lessac (en-US), Ryan (en-US), Alba (en-GB).
+English books, and the backup when a Swedish voice is missing: Lessac (en-US), Ryan (en-US), Alba (en-GB). Ryan may not be used commercially.
 
-Hämta dem igen med:
+The voices are not part of this folder. They are downloaded from Hugging Face to your computer. Sources, authorship and terms for each voice are in [THIRD-PARTY.md](THIRD-PARTY.md). Read it before you distribute anything recorded with the voices.
+
+Download them again with:
 
 ```powershell
 .\.venv\Scripts\python -m skald.cli download-voices
 ```
 
-Windows egna röster, till exempel David och Zira, finns kvar i listan utan hämtning.
+Windows' own voices, for example David and Zira, stay in the list without any download.
 
-Soniox är valfritt. Lägg nyckeln i inställningarna, eller i miljövariabeln `SONIOX_API_KEY`. Den skrivs till hemmet som `soniox.key` och ska inte läggas i git.
+Soniox is optional. Put the key in the settings, or in the environment variable `SONIOX_API_KEY`. It is written to the library's folder as `soniox.key` and should not be put in git.
 
-## Var allt sparas
+## Where everything is kept
 
-Böcker, röster, inställningar och nycklar ligger utanför den här mappen:
+Books, voices, settings and keys live outside this folder:
 
 | | |
 | --- | --- |
 | Windows | `%USERPROFILE%\.skald` |
-| Mac och Linux | `~/.skald` |
+| Mac and Linux | `~/.skald` |
 
-Där finns bland annat `skald.db`, `sources` (originalfilen), `images` (pdf-sidor), `voices`, `texts` och `settings.json`.
+There you will find, among other things, `skald.db`, `sources` (the original file), `images` (PDF pages), `voices`, `texts` and `settings.json`.
 
-Ta bort en bok i hyllan om du vill radera den. Att radera klonen tar inte bort biblioteket.
+Throw a book away on the shelf if you want to delete it. Deleting the clone does not remove the library.
 
-`SKALD_HOME` kan peka på en annan mapp om biblioteket ska ligga någon annanstans. `SKALD_PYTHON` kan peka på en annan Python än `.venv`.
+`SKALD_HOME` can point to another folder if the library should live somewhere else. `SKALD_PYTHON` can point to a Python other than `.venv`.
 
-## Mapparna
+## The folders
 
 ```
-desktop/     fönstret (Electron)
-src/skald/   läsningen, biblioteket, rösterna
-tests/       tester
-scripts/     starta.ps1
+desktop/electron/   the window and the bridge to Python
+desktop/renderer/   what you see: index.html, i18n.js, app.js, mormor.js, styles.css, room.svg
+desktop/dev/        preview and click test without Electron, and draw_art.py which draws the pictures
+src/skald/          the reading, the library, the voices, and i18n.py with the engine's texts
+tests/              tests
+scripts/            start.ps1
 ```
 
-`npm start` i `desktop` startar fönstret. Det använder `.venv\Scripts\python.exe` om den finns, annars `py -3`.
+`npm start` in `desktop` starts the window. It uses `.venv\Scripts\python.exe` if it exists, otherwise `py -3`. On Mac and Linux it uses `.venv/bin/python`, otherwise `python3`.
 
-## Tester
+The texts of the window are in `desktop/renderer/i18n.js`, with one catalog for English and one for Swedish. What Grandma says is in `desktop/renderer/mormor.js`. The engine's messages are in `src/skald/i18n.py`. Swedish is the fallback if a key is ever missing in English. In the code the figure is still called `mormor`.
+
+## Tests
 
 ```powershell
 .\.venv\Scripts\python -m pip install -e ".[dev]"
 .\.venv\Scripts\python -m pytest
 ```
 
-Testerna använder en tillfällig mapp. De rör inte ditt bibliotek.
+The tests use a temporary folder. They do not touch your library. Tests that depend on the language run once in Swedish and once in English.
 
-## MCP, om en annan app ska fråga Högläsaren
+### Looking at the window without Electron
 
-Det behövs inte för att läsa. Installera bara om en MCP-klient ska kunna lista böcker och förbereda ett kapitel:
+`desktop\dev` has a made-up engine (`mock-api.js`) with a few sample books in both languages, so that what you see can be opened in an ordinary browser:
+
+```powershell
+.\.venv\Scripts\python desktop\dev\preview.py
+```
+
+Then open `http://127.0.0.1:8765/`. Add `?lang=en` or `?lang=sv` to choose the language, and `?scenario=empty`, `?scenario=offline` or `?scenario=errors` for an empty library, an engine that does not answer, or an error on every action. Combine them with `&`, as in `?lang=en&scenario=empty`.
+
+The click test goes through the language choice, the shelf, the reading view, Grandma and the library card, PDF, themes, settings, the small reader, the phone view and error messages in a headless Chromium, once in English and once in Swedish. It takes screenshots, checks that no text is cut off at 1440, 1024, 720 and 390 pixels in every paper theme, and looks for errors in the console:
+
+```powershell
+.\.venv\Scripts\python -m pip install playwright
+.\.venv\Scripts\python -m playwright install chromium
+.\.venv\Scripts\python desktop\dev\ui_check.py
+```
+
+The pictures end up in `desktop\dev\shots\en` and `desktop\dev\shots\sv`. `--lang en` runs one language only. This does not test Electron or real voices.
+
+`node desktop\dev\main_check.js` tests the bridge between the window and Python with a made-up Electron module and a temporary library, including the change of language.
+
+`python desktop\dev\draw_art.py` redraws the bookshelves behind the catalog (`room.svg`) and the icons from `desktop\dev\art\mormor.svg`. It is only needed if you change the figure. The script needs Pillow, and either `rsvg-convert` or Playwright.
+
+## MCP, if another app is to ask Grandma's Reading Room
+
+It is not needed for reading. Install it only if an MCP client should be able to list books and prepare a chapter:
 
 ```powershell
 .\.venv\Scripts\python -m pip install -e ".[mcp]"
 ```
 
-Exemplet ligger i `cursor-mcp.fragment.json`. Byt ut sökvägarna mot mappen du klonade. Lägg inte in nycklar där.
+The example is in `cursor-mcp.fragment.json`. Replace the paths with the folder you cloned. Do not put keys in it.
 
-Verktygen är `skald_status`, `skald_list_books`, `skald_import_text`, `skald_import_file`, `skald_analyze`, `skald_get_book`, `skald_prepare_chapter`, `skald_set_voice`, `skald_list_voices`, `skald_download_voices` och `skald_speak_segment`.
+The tools are `skald_status`, `skald_list_books`, `skald_import_text`, `skald_import_file`, `skald_analyze`, `skald_get_book`, `skald_prepare_chapter`, `skald_set_voice`, `skald_list_voices`, `skald_download_voices` and `skald_speak_segment`. Their descriptions and error messages follow the language in the settings.
 
-`skald_speak_segment` läser högst 500 tecken.
+`skald_speak_segment` reads 500 characters at most.
 
-## När något strular
+## When something goes wrong
 
-- **Python hittades inte.** Installera Python 3.11+ och öppna ett nytt PowerShell-fönster så att `py -3` fungerar.
-- **npm hittades inte.** Installera Node.js och öppna PowerShell igen.
-- **Fönstret är tyst.** Välj en röst i inställningarna. Kör `download-voices` om Piper-listan är tom. Volymen till höger ska inte stå på noll.
-- **En film säger att avlyssningen saknas.** Kör `pip install -e ".[hearing]"` i `.venv`.
-- **Pdf:en har ingen sidbild.** Öppna boken igen. Sidorna ritas fem i taget. Äldre böcker som lades in innan originalfilen sparades behöver släppas in en gång till.
-- **GPU cache Access is denied** vid en andra start är ofarligt. Fönstret går ändå igång.
+- **Python was not found.** Install Python 3.11+ and open a new PowerShell window so that `py -3` works.
+- **npm was not found.** Install Node.js and open PowerShell again.
+- **The shelf says the reading engine did not start.** Python was not found, or the packages are missing. Run `scripts\start.ps1` again.
+- **The window is silent.** Choose a voice in the settings. Run `download-voices` if the Piper list is empty. The volume on the right should not be at zero.
+- **A film says that listening is not installed.** Run `pip install -e ".[hearing]"` in `.venv`.
+- **The PDF has no page picture.** Open the book again. The pages are drawn five at a time. Older books that were added before the original file was saved need to be dropped in once more.
+- **The app is in the wrong language.** Open Settings (Inställningar) and choose under Language (Språk).
+- **GPU cache Access is denied** on a second start is harmless. The window starts anyway.
 
-## Vad som inte följer med
+## What is not included
 
-Nycklar, böcker och röstfiler hör hemma i `.skald`, inte i den här klonen. Lämna dem där.
+Keys, books and voice files belong in `.skald`, not in this clone. Leave them there.
+
+## License
+
+Grandma's Reading Room is free software under the GNU Affero General Public License, version 3 (AGPL-3.0-only). The full text is in [LICENSE](LICENSE). You may use, change and distribute the program, as long as you pass the source code on under the same license. That also applies if you let others use a changed version over a network.
+
+The program comes with no warranty.
+
+The packages the program builds on, the voices that are downloaded, and the figure Grandma have their own licenses and authors. Grandma is a recolored adaptation of the mascot Messy (MIT). It is all in [THIRD-PARTY.md](THIRD-PARTY.md).

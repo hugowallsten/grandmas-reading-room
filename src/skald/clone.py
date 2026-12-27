@@ -13,6 +13,7 @@ import wave
 from pathlib import Path
 
 from skald.errors import SkaldError
+from skald.i18n import t
 from skald.paths import clip_path, ensure_home, home
 from skald.soniox import api_key, voice_name
 
@@ -23,20 +24,20 @@ _UUID = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4
 
 def _guard(path: str, name: str, rights: bool) -> Path:
     if rights is not True:
-        raise SkaldError("Kryssa i att du har rätt att använda rösten.")
+        raise SkaldError(t("clone.rights"))
     raw = str(path or "").strip()
     lowered = raw.lower()
     if lowered.startswith(("http://", "https://", "youtube:", "yt:")) or "youtube.com" in lowered or "youtu.be" in lowered:
-        raise SkaldError("Lägg in en fil från datorn. En länk klonas inte.")
+        raise SkaldError(t("clone.no_link"))
     if not _NAME.fullmatch(str(name or "").strip()):
-        raise SkaldError("Ge rösten ett kort namn.")
+        raise SkaldError(t("clone.name"))
     source = Path(raw)
     if not source.is_file():
-        raise SkaldError("Filen finns inte.")
+        raise SkaldError(t("file.missing"))
     if source.suffix.lower() not in _SUFFIXES:
-        raise SkaldError("Använd wav, mp3, m4a, flac, ogg, mp4, mov, webm eller mkv.")
+        raise SkaldError(t("clone.formats"))
     if source.stat().st_size > 200_000_000:
-        raise SkaldError("Filen är för stor.")
+        raise SkaldError(t("file.too_big"))
     return source
 
 
@@ -55,7 +56,7 @@ def _trim_wav(source: Path, dest: Path, seconds: int = 20) -> None:
 def _ffmpeg(source: Path, dest: Path) -> None:
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
-        raise SkaldError("Den filen behöver ffmpeg. En wav-fil går utan det.")
+        raise SkaldError(t("clone.ffmpeg"))
     try:
         subprocess.run(
             [ffmpeg, "-y", "-i", str(source), "-t", "20", "-ac", "1", "-ar", "24000", "-vn", str(dest)],
@@ -64,7 +65,7 @@ def _ffmpeg(source: Path, dest: Path) -> None:
             timeout=90,
         )
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-        raise SkaldError("Ljudet gick inte att läsa ur filen.") from exc
+        raise SkaldError(t("clone.unreadable")) from exc
 
 
 def write_clip(source: Path, dest: Path) -> None:
@@ -76,17 +77,17 @@ def write_clip(source: Path, dest: Path) -> None:
             pass
     _ffmpeg(source, dest)
     if not dest.is_file() or dest.stat().st_size < 44:
-        raise SkaldError("Klippets ljud blev tomt.")
+        raise SkaldError(t("clone.empty"))
 
 
 def _upload(clip: Path, name: str) -> dict:
     key = api_key()
     if not key:
-        raise SkaldError("Soniox-nyckeln saknas. Spara den under Den här datorn.")
+        raise SkaldError(t("clone.no_key"))
     boundary = uuid.uuid4().hex
     file_bytes = clip.read_bytes()
     if len(file_bytes) > 35_000_000:
-        raise SkaldError("Klippet är för stort. Högst 35 MB.")
+        raise SkaldError(t("clone.clip_too_big"))
     body = b"".join([
         f"--{boundary}\r\n".encode(),
         b'Content-Disposition: form-data; name="name"\r\n\r\n',
@@ -120,12 +121,12 @@ def _upload(clip: Path, name: str) -> dict:
             message = str(parsed.get("message") or parsed.get("error_message") or "")[:240]
         except json.JSONDecodeError:
             message = ""
-        raise SkaldError(message or "Soniox tog inte emot rösten.") from exc
+        raise SkaldError(message or t("clone.rejected")) from exc
     except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
-        raise SkaldError("Soniox gick inte att nå.") from exc
+        raise SkaldError(t("soniox.unreachable")) from exc
     found = str((payload or {}).get("id") or "")
     if not _UUID.fullmatch(found):
-        raise SkaldError("Soniox gav inget röst-id.")
+        raise SkaldError(t("clone.no_id"))
     return {"id": found, "name": name}
 
 
@@ -156,7 +157,7 @@ def cloned_voices() -> list[dict]:
             continue
         voices.append({
             "name": voice_name(found),
-            "label": f"{label} · egen",
+            "label": f"{label} · {t('voice.tag.own')}",
             "gender": "",
             "culture": "sv-SE",
             "engine": "soniox",
@@ -175,4 +176,4 @@ def clone_voice(path: str, name: str, rights: bool) -> dict:
     finally:
         dest.unlink(missing_ok=True)
     _remember(created)
-    return {"ok": True, "voice": voice_name(created["id"]), "label": f"{created['name']} · egen"}
+    return {"ok": True, "voice": voice_name(created["id"]), "label": f"{created['name']} · {t('voice.tag.own')}"}

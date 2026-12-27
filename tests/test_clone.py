@@ -26,7 +26,7 @@ def test_clone_refuses_a_link_and_a_voice_without_rights(tmp_path):
         _guard("https://www.youtube.com/watch?v=abc", "Min röst", True)
 
 
-def test_wav_clip_is_short_and_a_saved_voice_is_listed(tmp_path, monkeypatch):
+def test_wav_clip_is_short_and_a_saved_voice_is_listed(tmp_path, monkeypatch, lang):
     monkeypatch.setenv("SKALD_HOME", str(tmp_path))
     source = tmp_path / "lång.wav"
     _wav(source, seconds=3)
@@ -36,5 +36,5 @@ def test_wav_clip_is_short_and_a_saved_voice_is_listed(tmp_path, monkeypatch):
         assert handle.getnframes() / handle.getframerate() <= 20
     _remember({"id": "21b9c8e2-1c3a-4d5e-9f8a-123456789abc", "name": "Min röst"})
     voices = cloned_voices()
-    assert voices[0]["label"] == "Min röst · egen"
+    assert voices[0]["label"] == {"sv": "Min röst · egen", "en": "Min röst · own"}[lang]
     assert voices[0]["name"].startswith("soniox:")

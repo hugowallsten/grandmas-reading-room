@@ -11,6 +11,7 @@ import urllib.parse
 import urllib.request
 
 from skald.errors import SkaldError
+from skald.i18n import t
 from skald.paths import clip_path, ensure_home, home
 from skald.piper import play, scale_wav
 
@@ -50,7 +51,7 @@ def key_is_set() -> bool:
 def save_key(key: str) -> None:
     cleaned = (key or "").strip()
     if not re.fullmatch(r"[A-Za-z0-9_\-\.=]{12,200}", cleaned):
-        raise SkaldError("Soniox-nyckeln ser ogiltig ut.")
+        raise SkaldError(t("soniox.bad_key"))
     ensure_home()
     key_path().write_text(cleaned + "\n", encoding="utf-8")
 
@@ -61,10 +62,10 @@ def voice_name(voice_id: str) -> str:
 
 def voice_id(name: str) -> str:
     if not (name or "").startswith("soniox:"):
-        raise SkaldError("Det är ingen Soniox-röst.")
+        raise SkaldError(t("soniox.not_soniox"))
     found = name.split(":", 1)[1].strip()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _\-]{0,80}", found):
-        raise SkaldError("Soniox-rösten kan inte användas.")
+        raise SkaldError(t("soniox.bad_voice"))
     return found
 
 
@@ -94,7 +95,7 @@ def _error_message(raw: str) -> str:
 def _request(url: str, payload: dict | None, timeout: float) -> tuple[bytes, str]:
     key = api_key()
     if not key:
-        raise SkaldError("SONIOX_API_KEY saknas.")
+        raise SkaldError(t("soniox.env_missing"))
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
         url,
@@ -111,10 +112,10 @@ def _request(url: str, payload: dict | None, timeout: float) -> tuple[bytes, str
             return response.read(), str(response.headers.get("Content-Type") or "")
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", "replace")
-        message = _error_message(detail) or "Soniox avvisade anropet."
+        message = _error_message(detail) or t("soniox.rejected")
         raise SkaldError(message) from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise SkaldError("Soniox gick inte att nå.") from exc
+        raise SkaldError(t("soniox.unreachable")) from exc
 
 
 def _cache_path():
@@ -159,7 +160,7 @@ def fetch_voices() -> list[dict]:
         try:
             data = json.loads(body.decode("utf-8"))
         except json.JSONDecodeError as exc:
-            raise SkaldError("Soniox svarade inte med en röstlista.") from exc
+            raise SkaldError(t("soniox.no_list")) from exc
         page = data.get("voices") if isinstance(data, dict) else None
         if isinstance(page, list):
             rows.extend(page)
@@ -168,7 +169,7 @@ def fetch_voices() -> list[dict]:
             break
     voices = voices_from_payload(rows)
     if not voices:
-        raise SkaldError("Soniox hade inga röster.")
+        raise SkaldError(t("soniox.no_voices"))
     _cache_path().write_text(
         json.dumps({"fetched_at": time.time(), "voices": voices}, ensure_ascii=False),
         encoding="utf-8",
@@ -213,8 +214,8 @@ def synthesize(text: str, name: str, rate: int, volume: int, emotion: str, langu
     audio, content_type = _request(_TTS_URL, payload, 60)
     if len(audio) < 44 or len(audio) > 15_000_000 or not audio.startswith(b"RIFF"):
         if "json" in content_type:
-            raise SkaldError(_error_message(audio.decode("utf-8", "replace")) or "Soniox gav inget ljud.")
-        raise SkaldError("Soniox gav inget ljud.")
+            raise SkaldError(_error_message(audio.decode("utf-8", "replace")) or t("soniox.no_audio"))
+        raise SkaldError(t("soniox.no_audio"))
     wav_path = clip_path()
     wav_path.write_bytes(audio)
     scale_wav(wav_path, volume)

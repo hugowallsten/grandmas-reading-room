@@ -9,6 +9,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 from skald.errors import SkaldError
+from skald.i18n import t
 from skald.textsplit import from_html, normalize, word_count
 
 TEXT_SUFFIXES = {".txt", ".md", ".markdown", ".text", ".html", ".htm", ".rst"}
@@ -68,18 +69,18 @@ def pdf_text(path: Path) -> str:
     try:
         from pypdf import PdfReader
     except ImportError as exc:
-        raise SkaldError("PDF behöver pypdf i Skalds miljö.") from exc
+        raise SkaldError(t("doc.pdf_needs_pypdf")) from exc
     try:
         reader = PdfReader(str(path))
     except Exception as exc:
-        raise SkaldError("PDF:en gick inte att öppna.") from exc
+        raise SkaldError(t("doc.pdf_open")) from exc
     if reader.is_encrypted:
         try:
             opened = reader.decrypt("")
         except Exception as exc:
-            raise SkaldError("PDF:en är låst.") from exc
+            raise SkaldError(t("doc.pdf_locked")) from exc
         if not opened:
-            raise SkaldError("PDF:en är låst.")
+            raise SkaldError(t("doc.pdf_locked"))
     marks: dict[int, list[str]] = {}
 
     def walk(items, level: int = 1) -> None:
@@ -110,7 +111,7 @@ def pdf_text(path: Path) -> str:
         pages.append(f"{heading}\n{raw}".strip())
     text = tidy("\n\n".join(part for part in pages if part))
     if word_count(text) < 8:
-        raise SkaldError("PDF:en hade ingen text. En skannad bok behöver ett textlager.")
+        raise SkaldError(t("doc.pdf_no_text"))
     return text
 
 
@@ -128,11 +129,11 @@ def docx_text(path: Path) -> str:
         with zipfile.ZipFile(path) as archive:
             raw = archive.read("word/document.xml")
     except (OSError, KeyError, zipfile.BadZipFile) as exc:
-        raise SkaldError("Word-filen gick inte att öppna.") from exc
+        raise SkaldError(t("doc.word_open")) from exc
     try:
         root = ElementTree.fromstring(raw)
     except ElementTree.ParseError as exc:
-        raise SkaldError("Word-filen gick inte att läsa.") from exc
+        raise SkaldError(t("doc.word_read")) from exc
     lines = []
     for paragraph in root.iter(word + "p"):
         style = ""
@@ -146,7 +147,7 @@ def docx_text(path: Path) -> str:
             lines.append(_heading_prefix(style) + text)
     cleaned = tidy("\n".join(lines))
     if word_count(cleaned) < 8:
-        raise SkaldError("Word-filen hade ingen läsbar text.")
+        raise SkaldError(t("doc.word_no_text"))
     return cleaned
 
 
@@ -155,18 +156,18 @@ def epub_spine(archive: zipfile.ZipFile) -> list[str]:
     try:
         container = ElementTree.fromstring(archive.read("META-INF/container.xml"))
     except (KeyError, ElementTree.ParseError) as exc:
-        raise SkaldError("EPUB-filen saknar innehållsförteckning.") from exc
+        raise SkaldError(t("doc.epub_no_toc")) from exc
     rootfile = ""
     for node in container.iter():
         if _local(node.tag) == "rootfile":
             rootfile = node.attrib.get("full-path") or ""
             break
     if not rootfile or rootfile not in archive.namelist():
-        raise SkaldError("EPUB-filen saknar innehållsförteckning.")
+        raise SkaldError(t("doc.epub_no_toc"))
     try:
         opf = ElementTree.fromstring(archive.read(rootfile))
     except ElementTree.ParseError as exc:
-        raise SkaldError("EPUB-filen gick inte att läsa.") from exc
+        raise SkaldError(t("doc.epub_read")) from exc
     manifest: dict[str, str] = {}
     spine: list[str] = []
     for node in opf.iter():
@@ -195,7 +196,7 @@ def epub_text(path: Path) -> str:
     try:
         archive = zipfile.ZipFile(path)
     except (OSError, zipfile.BadZipFile) as exc:
-        raise SkaldError("EPUB-filen gick inte att öppna.") from exc
+        raise SkaldError(t("doc.epub_open")) from exc
     with archive:
         parts = [
             from_html(archive.read(target).decode("utf-8", errors="replace"))
@@ -203,7 +204,7 @@ def epub_text(path: Path) -> str:
         ]
     text = tidy("\n\n".join(parts))
     if word_count(text) < 8:
-        raise SkaldError("EPUB-filen hade ingen läsbar text.")
+        raise SkaldError(t("doc.epub_no_text"))
     return text
 
 

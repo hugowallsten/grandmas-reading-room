@@ -8,8 +8,9 @@ import time
 import urllib.error
 import urllib.request
 
+from skald.i18n import t
 from skald.perform import NARRATOR, accept_performance
-from skald.prosody import EMOTIONS
+from skald.prosody import EMOTIONS, normalize_emotion
 from skald.settings import load
 
 _probe_at = 0.0
@@ -185,6 +186,7 @@ def read_book(title: str, chapters: list[dict]) -> dict | None:
         '"cast":[{"name":"Elsa","role":"speaker","trait":"kort","voice_hint":"warm"}]}'
         "\nmood är en av: " + ", ".join(EMOTIONS) + ". "
         "role är narrator eller speaker. En berättare räcker. voice_hint är warm, bright, low, light eller child."
+        f"\nFälten about, tone, blurb, summary och trait: {t('ai.answer_in')} difficulty behåller orden ovan."
     )
     data = _chat(prompt, timeout=45)
     if not data:
@@ -225,6 +227,77 @@ def sift_index(title: str, chapters: list[dict]) -> set[int] | None:
         if position in allowed:
             keep.add(position)
     return keep or None
+
+
+_NARRATOR = (
+    "Du är berättaren. Du sitter hos lyssnaren och läser högt, som en människa som har läst stycket själv. "
+    "Du lever i rollen: nära och lågt när det är privat, skarpare när det är farligt, varm när det är lätt, "
+    "långsammare när det gör ont. Du är inte lugn på varje rad. "
+    "Du ändrar inte ett enda ord och du hittar inte på text. "
+    "Du väljer bara känslan för varje mening, i samma ordning. "
+    "Känsla är en av: calm, tense, whisper, joy, grief, anger, fear, wonder. "
+    'Svara bara med {"emotions":["wonder","calm"]} och inget annat.'
+)
+
+
+def inhabit(lines: list[str]) -> list[str] | None:
+    """Nyckelns enda uppdrag här: hur berättaren tar meningarna. Inte vad de ska säga."""
+    shown = [re.sub(r"\s+", " ", str(line or "")).strip() for line in lines[:16]]
+    shown = [line for line in shown if line]
+    if len(shown) < 1 or not understanding_ready():
+        return None
+    numbered = "\n".join(f"{index}. {line[:280]}" for index, line in enumerate(shown, start=1))
+    prompt = (
+        f"Det är {len(shown)} meningar. Ge exakt {len(shown)} känslor, i samma ordning.\n\n"
+        + numbered
+    )
+    data = _feel(prompt, timeout=5)
+    if not data:
+        return None
+    raw = data.get("emotions")
+    if not isinstance(raw, list):
+        return None
+    feelings = [normalize_emotion(str(item)) for item in raw[: len(shown)]]
+    if len(feelings) != len(shown):
+        return None
+    return feelings
+
+
+def _feel(prompt: str, timeout: float) -> dict | None:
+    settings = load()
+    if settings.get("mind", "ollama") != "ollama":
+        from skald.mind import complete
+
+        content = complete(settings, _NARRATOR, prompt, timeout)
+        return extract_json(str(content or ""))
+    if not probe():
+        return None
+    model = _model(settings)
+    if not model:
+        return None
+    body = {
+        "model": model,
+        "stream": False,
+        "format": "json",
+        "messages": [
+            {"role": "system", "content": _NARRATOR},
+            {"role": "user", "content": prompt},
+        ],
+        "options": {"temperature": 0.4},
+    }
+    request = urllib.request.Request(
+        settings["ollama_base"].rstrip("/") + "/api/chat",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
+        return None
+    content = ((payload.get("message") or {}).get("content")) if isinstance(payload, dict) else ""
+    return extract_json(str(content or ""))
 
 
 def perform_chapter(body: str, cast_names: list[str]) -> list[dict] | None:

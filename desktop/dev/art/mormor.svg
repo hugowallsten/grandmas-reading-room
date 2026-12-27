@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Mormor: en pratbubbla med krulligt vitt hår och läsglasögon">
+  <defs>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="40" y1="90" x2="470" y2="500">
+      <stop offset="0" stop-color="#b48fd2"/><stop offset="1" stop-color="#5e3f86"/>
+    </linearGradient>
+  </defs>
+  <!-- hår: bakom bubblan -->
+  <g class="hair" fill="#f8f4ea" stroke="#9a8fa6" stroke-width="7" stroke-linejoin="round">
+    <circle cx="96" cy="112" r="34"/><circle cx="52" cy="146" r="28"/><circle cx="40" cy="190" r="20"/>
+    <circle cx="416" cy="112" r="34"/><circle cx="460" cy="146" r="28"/><circle cx="472" cy="190" r="20"/>
+    <circle cx="150" cy="92" r="38"/><circle cx="218" cy="66" r="42"/>
+    <circle cx="292" cy="64" r="42"/><circle cx="358" cy="92" r="38"/>
+  </g>
+  <path d="M136 92 H376 C440 92 484 136 484 200 V330 C484 394 440 438 376 438 H212 L96 500 L124 428 C68 412 28 376 28 322 V200 C28 136 72 92 136 92 Z" fill="url(#b)"/>
+  <!-- lockar ovanpå -->
+  <g class="curls" fill="none" stroke="#9a8fa6" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M132 96 C116 70 146 52 164 68 C176 80 160 94 148 86"/>
+    <path d="M196 70 C186 40 222 26 240 44 C252 58 236 72 224 64"/>
+    <path d="M270 66 C268 34 308 24 322 46 C332 62 314 74 302 66"/>
+    <path d="M342 92 C356 64 394 66 396 92 C397 108 378 112 372 100"/>
+    <path d="M84 114 C70 92 104 84 112 104 C116 118 98 122 94 112"/><path d="M40 146 C30 130 54 120 64 134"/>
+    <path d="M428 114 C442 92 408 84 400 104 C396 118 414 122 418 112"/><path d="M472 146 C482 130 458 120 448 134"/>
+  </g>
+  <!-- ögonbryn -->
+  <g fill="none" stroke="#34203f" stroke-width="12" stroke-linecap="round">
+    <path d="M142 176 Q182 146 224 170"/>
+    <path d="M290 172 Q330 148 366 168"/>
+  </g>
+  <!-- ögon -->
+  <circle cx="186" cy="248" r="46" fill="#fbf5da"/>
+  <circle cx="326" cy="252" r="41" fill="#fbf5da"/>
+  <circle cx="196" cy="254" r="19" fill="#271638"/>
+  <circle cx="334" cy="257" r="17" fill="#271638"/>
+  <circle cx="203" cy="247" r="6.5" fill="#fbf5da"/>
+  <circle cx="340" cy="250" r="5.5" fill="#fbf5da"/>
+  <!-- läsglasögon -->
+  <g class="glasses" fill="none" stroke="#f1dc9a" stroke-width="9" stroke-linecap="round">
+    <circle cx="186" cy="250" r="60" fill="#fff" fill-opacity=".10"/>
+    <circle cx="326" cy="254" r="55" fill="#fff" fill-opacity=".10"/>
+    <path d="M245 246 Q256 232 272 248"/>
+    <path d="M127 238 L84 226"/><path d="M380 242 L430 230"/>
+    <path d="M84 226 C60 300 58 360 84 384" stroke-width="4" stroke="#f1dc9a" stroke-dasharray="2 9"/>
+    <path d="M430 230 C456 300 458 350 440 384" stroke-width="4" stroke="#f1dc9a" stroke-dasharray="2 9"/>
+  </g>
+  <path d="M150 214 Q168 198 190 196" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="6" stroke-linecap="round"/>
+  <!-- kinder och leende -->
+  <circle cx="118" cy="322" r="24" fill="#f0a0b4" fill-opacity=".5"/>
+  <circle cx="392" cy="318" r="24" fill="#f0a0b4" fill-opacity=".5"/>
+  <path class="mouth" d="M190 340 Q250 392 322 330" fill="none" stroke="#271638" stroke-width="14" stroke-linecap="round"/>
+  <path d="M440 150 L449 176 L475 185 L449 194 L440 220 L431 194 L405 185 L431 176 Z" fill="#f6d366" transform="translate(6 -12) scale(.9)"/>
+</svg>

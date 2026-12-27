@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from skald.errors import SkaldError
+from skald.i18n import t
 
 MEDIA_SUFFIXES = {".mp4", ".mov", ".webm", ".mkv", ".m4v", ".mp3", ".m4a", ".wav", ".aac", ".flac", ".ogg"}
 VIDEO_SUFFIXES = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
@@ -19,19 +20,60 @@ def media_kind(suffix: str) -> str:
     return ""
 
 
-def transcribe(path: Path) -> list[dict]:
-    """Ger tillbaka stycken med start, slut och text. Tiderna är sekunder."""
+_HEARD = None
+
+
+def _model():
+    global _HEARD
+    if _HEARD is not None:
+        return _HEARD
     try:
         from faster_whisper import WhisperModel
     except ImportError as exc:
         raise SkaldError(
-            "Avlyssningen saknas. Samma motor som Clip Farm, faster-whisper, behöver ligga i Skalds Python."
+            t("hear.missing")
         ) from exc
-    model = WhisperModel("base", device="cpu", compute_type="int8")
+    _HEARD = WhisperModel("base", device="cpu", compute_type="int8")
+    return _HEARD
+
+
+def hear_phrase(path: Path) -> dict:
+    """Kort fras från mikrofonen, på språket som visas. Modellen ligger kvar i processen."""
+    from skald.i18n import current
+
+    model = _model()
+    spoken = current()
+    try:
+        segments, _info = model.transcribe(
+            str(path),
+            language=spoken,
+            beam_size=1,
+            vad_filter=True,
+            condition_on_previous_text=False,
+        )
+        text = " ".join(str(segment.text or "").strip() for segment in segments).strip()
+    except Exception:
+        try:
+            segments, _info = model.transcribe(
+                str(path),
+                language=spoken,
+                beam_size=1,
+                vad_filter=False,
+                condition_on_previous_text=False,
+            )
+            text = " ".join(str(segment.text or "").strip() for segment in segments).strip()
+        except Exception as exc:
+            raise SkaldError(t("hear.no_command")) from exc
+    return {"ok": True, "text": text[:500]}
+
+
+def transcribe(path: Path) -> list[dict]:
+    """Ger tillbaka stycken med start, slut och text. Tiderna är sekunder."""
+    model = _model()
     try:
         segments, _info = model.transcribe(str(path), word_timestamps=False)
     except Exception as exc:
-        raise SkaldError("Filen gick inte att lyssna av. En wav eller mp4 med ljud brukar gå.") from exc
+        raise SkaldError(t("hear.file_failed")) from exc
     rows: list[dict] = []
     for segment in segments:
         text = str(segment.text or "").strip()
@@ -41,7 +83,7 @@ def transcribe(path: Path) -> list[dict]:
         end = max(start, float(segment.end))
         rows.append({"start": start, "end": end, "text": text})
     if not rows:
-        raise SkaldError("Jag hörde ingen röst i filen.")
+        raise SkaldError(t("hear.no_voice"))
     return rows
 
 

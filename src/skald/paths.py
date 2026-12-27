@@ -1,4 +1,4 @@
-"""Skalds egen katalog. Ingenting skrivs i Leifs minne."""
+"""Skalds egen katalog. Böcker, röster och inställningar ligger här, utanför klonen."""
 
 from __future__ import annotations
 

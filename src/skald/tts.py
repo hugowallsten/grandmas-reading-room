@@ -6,8 +6,10 @@ import json
 import subprocess
 import sys
 import time
+import wave
 
 from skald.errors import SkaldError
+from skald.i18n import t
 from skald.piper import as_voices, is_piper, play, silence
 from skald.piper import synthesize as synthesize_piper
 from skald.soniox import is_soniox
@@ -168,9 +170,9 @@ def _run_sapi(script: str) -> tuple[int, str]:
         _stdout, stderr = proc.communicate(script, timeout=90)
     except subprocess.TimeoutExpired:
         stop_speech()
-        return 1, "Rösten tog för lång tid."
+        return 1, t("tts.timeout")
     if proc.returncode != 0:
-        return proc.returncode or 1, (stderr or "Windows-rösten svarade inte.").strip()
+        return proc.returncode or 1, (stderr or t("tts.sapi_silent")).strip()
     return 0, ""
 
 
@@ -210,7 +212,7 @@ def _speak_piper(text: str, voice: str, rate: int, volume: int, emotion: str, te
     except SkaldError as exc:
         sys.stderr.write(str(exc))
         return 1
-    return _speak_file(wav, "Piper kunde inte spela.")
+    return _speak_file(wav, t("tts.piper_play"))
 
 
 def _speak_soniox(text: str, voice: str, rate: int, volume: int, emotion: str, language: str, tempo: float = 1.0) -> int:
@@ -219,7 +221,48 @@ def _speak_soniox(text: str, voice: str, rate: int, volume: int, emotion: str, l
     except SkaldError as exc:
         sys.stderr.write(str(exc))
         return 1
-    return _speak_file(wav, "Soniox kunde inte spela.")
+    return _speak_file(wav, t("tts.soniox_play"))
+
+
+def _one_clip(text, voice, rate, volume, emotion, language, tempo):
+    from pathlib import Path
+
+    from skald.paths import clip_path
+
+    spoken = (text or "").strip()
+    if is_soniox(voice):
+        return synthesize_soniox(spoken, voice, rate, volume, emotion, language, tempo)
+    if is_piper(voice):
+        return synthesize_piper(spoken, voice, rate, volume, emotion, tempo)
+    dest = clip_path()
+    code, message = _run_sapi(_script(spoken, voice, paced_rate(rate, tempo), volume, str(dest)))
+    if code != 0 or not dest.is_file() or dest.stat().st_size < 44:
+        dest.unlink(missing_ok=True)
+        raise SkaldError(message or t("tts.sapi_no_audio"))
+    return Path(dest)
+
+
+def _stitch(paths: list, gaps: list[int]):
+    from skald.paths import clip_path
+
+    with wave.open(str(paths[0]), "rb") as handle:
+        params = handle.getparams()
+        frames = [handle.readframes(handle.getnframes())]
+    width = params.nchannels * params.sampwidth
+    for path, gap in zip(paths[1:], gaps):
+        with wave.open(str(path), "rb") as handle:
+            if handle.getparams()[:3] != params[:3]:
+                raise SkaldError(t("tts.format_mismatch"))
+            if gap > 0:
+                frames.append(b"\x00" * (int(params.framerate * gap / 1000) * width))
+            frames.append(handle.readframes(handle.getnframes()))
+    dest = clip_path()
+    with wave.open(str(dest), "wb") as handle:
+        handle.setparams(params)
+        handle.writeframes(b"".join(frames))
+    for path in paths:
+        path.unlink(missing_ok=True)
+    return dest
 
 
 def render_speech(
@@ -232,25 +275,26 @@ def render_speech(
     tempo: float = 1.0,
 ):
     """Skriver en wav och spelar den inte. Fönstret spelar filen."""
-    from pathlib import Path
-
-    from skald.paths import clip_path
+    from skald.prosody import clauses, pause_for
 
     spoken = (text or "").strip()
     if not spoken:
-        raise SkaldError("Meningen är tom.")
+        raise SkaldError(t("tts.empty"))
     if len(spoken) > 2000:
         spoken = spoken[:2000]
-    if is_soniox(voice):
-        return synthesize_soniox(spoken, voice, rate, volume, emotion, language, tempo)
-    if is_piper(voice):
-        return synthesize_piper(spoken, voice, rate, volume, emotion, tempo)
-    dest = clip_path()
-    code, message = _run_sapi(_script(spoken, voice, paced_rate(rate, tempo), volume, str(dest)))
-    if code != 0 or not dest.is_file() or dest.stat().st_size < 44:
-        dest.unlink(missing_ok=True)
-        raise SkaldError(message or "Windows-rösten gav inget ljud.")
-    return Path(dest)
+    pieces = clauses(spoken)
+    if len(pieces) < 2:
+        return _one_clip(spoken, voice, rate, volume, emotion, language, tempo)
+    made = []
+    try:
+        for piece in pieces:
+            made.append(_one_clip(piece, voice, rate, volume, emotion, language, tempo))
+        gaps = [pause_for(piece) for piece in pieces[:-1]]
+        return _stitch(made, gaps)
+    except SkaldError:
+        for path in made:
+            path.unlink(missing_ok=True)
+        return _one_clip(spoken, voice, rate, volume, emotion, language, tempo)
 
 
 def speak(

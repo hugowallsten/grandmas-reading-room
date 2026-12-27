@@ -9,6 +9,7 @@ import urllib.error
 import urllib.request
 
 from skald.errors import SkaldError
+from skald.i18n import t
 from skald.paths import ensure_home, home
 
 KINDS = {"grok", "flash", "opus", "own"}
@@ -17,7 +18,7 @@ _MODELS = {"grok": "grok-4", "flash": "gemini-2.5-flash", "opus": "claude-opus-4
 
 def key_path(kind: str):
     if kind not in KINDS:
-        raise SkaldError("Den nyckeln hör inte till förståelsen.")
+        raise SkaldError(t("mind.wrong_key"))
     return home() / f"mind-{kind}.key"
 
 
@@ -36,7 +37,7 @@ def key_is_set(kind: str) -> bool:
 
 def save_key(kind: str, key: str) -> None:
     if kind not in KINDS:
-        raise SkaldError("Den nyckeln hör inte till förståelsen.")
+        raise SkaldError(t("mind.wrong_key"))
     cleaned = (key or "").strip()
     path = key_path(kind)
     if not cleaned:
@@ -44,7 +45,7 @@ def save_key(kind: str, key: str) -> None:
             path.unlink()
         return
     if not re.fullmatch(r"[A-Za-z0-9_\-\.=]{12,300}", cleaned):
-        raise SkaldError("Nyckeln ser ogiltig ut.")
+        raise SkaldError(t("mind.bad_key"))
     ensure_home()
     path.write_text(cleaned + "\n", encoding="utf-8")
 

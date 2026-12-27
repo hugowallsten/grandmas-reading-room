@@ -110,6 +110,14 @@ CREATE TABLE IF NOT EXISTS caption (
 );
 
 CREATE INDEX IF NOT EXISTS idx_caption_book ON caption(book_id, position);
+
+CREATE TABLE IF NOT EXISTS book_goal (
+  book_id TEXT PRIMARY KEY,
+  goal_loops INTEGER NOT NULL DEFAULT 10 CHECK (goal_loops BETWEEN 1 AND 99),
+  listen_count INTEGER NOT NULL DEFAULT 0 CHECK (listen_count >= 0),
+  read_stamps TEXT NOT NULL DEFAULT '',
+  CONSTRAINT fk_book_goal_book FOREIGN KEY (book_id) REFERENCES book(book_id)
+);
 """
 
 
@@ -134,6 +142,14 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE book ADD COLUMN blurb TEXT NOT NULL DEFAULT ''")
     if "media_kind" not in columns:
         conn.execute("ALTER TABLE book ADD COLUMN media_kind TEXT NOT NULL DEFAULT ''")
+    goal_columns = {row[1] for row in conn.execute("PRAGMA table_info(book_goal)")}
+    if "read_stamps" not in goal_columns:
+        conn.execute("ALTER TABLE book_goal ADD COLUMN read_stamps TEXT NOT NULL DEFAULT ''")
+    mark_columns = {row[1] for row in conn.execute("PRAGMA table_info(page_mark)")}
+    if "page_number" not in mark_columns:
+        conn.execute("ALTER TABLE page_mark ADD COLUMN page_number INTEGER NOT NULL DEFAULT 0")
+    if "anchor_y" not in mark_columns:
+        conn.execute("ALTER TABLE page_mark ADD COLUMN anchor_y REAL NOT NULL DEFAULT 0")
 
 
 @contextmanager

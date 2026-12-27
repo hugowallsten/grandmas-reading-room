@@ -12,7 +12,9 @@ UNKNOWN = "Okänd"
 _VERBS = (
     "viskade|skrek|ropade|frågade|svarade|muttrade|suckade|skrattade|"
     "snyftade|utbrast|morrade|flämtade|vädjade|mumlade|fräste|jublade|"
-    "sade|grät|bad|sa"
+    "sade|grät|bad|sa|"
+    "whispered|shouted|screamed|called|asked|answered|replied|muttered|sighed|laughed|"
+    "sobbed|exclaimed|growled|gasped|begged|pleaded|mumbled|murmured|snapped|cheered|cried|said"
 )
 _NAME = r"([A-ZÅÄÖ][A-Za-zÅÄÖåäöéÉ\-]{1,24})"
 _VERB = f"({_VERBS})"
@@ -21,7 +23,8 @@ NOT_NAMES = {
     "Det", "Den", "Han", "Hon", "Jag", "Du", "Vi", "De", "Dem", "Men", "Och",
     "Så", "När", "Som", "Inte", "Kapitel", "Chapter", "Del", "Sedan", "Då",
     "Nu", "Här", "Där", "En", "Ett", "Mot", "Efter", "Under", "Över", "Bara",
-    "Också", "The", "And",
+    "Också", "The", "And", "He", "She", "It", "They", "We", "You", "But", "Then",
+    "When", "There", "Here", "Now", "Part", "Not", "After", "Under", "Over", "Only",
 }
 
 VERB_EMOTION = {
@@ -46,6 +49,28 @@ VERB_EMOTION = {
     "svarade": "calm",
     "muttrade": "tense",
     "utbrast": "tense",
+    "whispered": "whisper",
+    "mumbled": "whisper",
+    "murmured": "whisper",
+    "shouted": "anger",
+    "screamed": "anger",
+    "called": "anger",
+    "snapped": "anger",
+    "growled": "anger",
+    "cried": "grief",
+    "sobbed": "grief",
+    "sighed": "grief",
+    "pleaded": "grief",
+    "laughed": "joy",
+    "cheered": "joy",
+    "gasped": "fear",
+    "asked": "tense",
+    "begged": "tense",
+    "said": "calm",
+    "answered": "calm",
+    "replied": "calm",
+    "muttered": "tense",
+    "exclaimed": "tense",
 }
 
 _QUOTES = re.compile(r"«([^»]+)»|“([^”]+)”|\"([^\"]+)\"")
@@ -184,7 +209,7 @@ def as_written(body: str) -> list[dict]:
     parts = [part.strip() for part in re.split(r"(?<=[.!?])\s+", raw) if part.strip()]
     if not parts and raw:
         parts = [raw]
-    return [{"speaker": NARRATOR, "emotion": "calm", "text": part} for part in parts]
+    return [{"speaker": NARRATOR, "emotion": emotion_for_text(part), "text": part} for part in parts]
 
 
 def perform(body: str) -> list[dict]:

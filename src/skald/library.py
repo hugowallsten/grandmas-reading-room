@@ -10,10 +10,11 @@ from datetime import datetime, timezone
 from skald.ai import read_book, sift_index, understanding_ready
 from skald.cover import paint
 from skald.errors import SkaldError
+from skald.i18n import difficulty_label, t
 from skald.paths import text_path
 from skald.perform import NARRATOR, UNKNOWN, as_written, discover_cast, perform
-from skald.prosody import EMOTIONS, label, normalize_emotion, shape
-from skald.sample import SAMPLE_TEXT, SAMPLE_TITLE
+from skald.prosody import EMOTIONS, label, normalize_emotion, pause_for, shape
+from skald.sample import SAMPLES
 from skald.settings import load
 from skald.store import connect
 from skald.textsplit import (
@@ -40,7 +41,7 @@ def _now() -> str:
 
 def _book_id(value: str) -> str:
     if not re.fullmatch(r"[a-f0-9]{12}", value or ""):
-        raise SkaldError("Ogiltigt bok-id.")
+        raise SkaldError(t("book.bad_id"))
     return value
 
 
@@ -86,21 +87,25 @@ def _present(row: dict) -> dict:
     dated = str(book.get("work_date") or book.get("created_at") or "").strip()
     book["work_date"] = dated[:10]
     book["difficulty"] = str(book.get("difficulty") or "").strip() or catalog_level(int(book.get("word_count") or 0))
+    book["difficulty_label"] = difficulty_label(book["difficulty"])
     book["blurb"] = catalog_blurb(str(book.get("blurb") or book.get("about") or ""))
+    listens = int(book.get("listen_count") or 0)
+    goal = int(book.get("goal_loops") or 10)
+    book["listen_count"] = listens
+    book["goal_loops"] = max(1, min(99, goal))
+    book["level"] = listens
+    book["read"] = listens >= book["goal_loops"]
+    from skald.progress import parse_stamps
+
+    book["stamps"] = parse_stamps(book.pop("read_stamps", ""))
+    book["last_read"] = book["stamps"][-1] if book["stamps"] else ""
     return book
 
 
 def _fallback_about(chapters: int, wanted_ai: bool) -> str:
     if wanted_ai:
-        return (
-            f"Ollama svarade inte, så Skald delade texten själv i {chapters} kapitel "
-            "och lyssnade efter vem som talar. Analysera igen när modellen är igång "
-            "om du vill ha en bild av handlingen."
-        )
-    return (
-        f"Skald delade texten i {chapters} kapitel och lyssnade efter repliker. "
-        "Slå på Ollama i inställningarna om du vill att en modell ska säga vad texten handlar om."
-    )
+        return t("lib.about_no_model", chapters=chapters)
+    return t("lib.about_plain", chapters=chapters)
 
 
 def _clean_line(value: str, limit: int) -> str:
@@ -170,8 +175,12 @@ def list_books() -> dict:
             """
             SELECT b.book_id, b.title, b.about, b.author, b.work_date, b.difficulty, b.blurb,
                    b.analysis, b.word_count, b.cover_path, b.created_at,
-                   (SELECT COUNT(*) FROM chapter c WHERE c.book_id = b.book_id) AS chapters
+                   (SELECT COUNT(*) FROM chapter c WHERE c.book_id = b.book_id) AS chapters,
+                   COALESCE(g.goal_loops, 10) AS goal_loops,
+                   COALESCE(g.listen_count, 0) AS listen_count,
+                   COALESCE(g.read_stamps, '') AS read_stamps
             FROM book b
+            LEFT JOIN book_goal g ON g.book_id = b.book_id
             ORDER BY b.created_at DESC
             """
         ).fetchall()
@@ -184,7 +193,7 @@ def get_book(book_id: str) -> dict:
     with connect() as conn:
         book = conn.execute("SELECT * FROM book WHERE book_id = ?", (book_id,)).fetchone()
         if book is None:
-            raise SkaldError("Boken finns inte.")
+            raise SkaldError(t("book.missing"))
         chapters = conn.execute(
             """
             SELECT position, title, summary, mood
@@ -210,6 +219,9 @@ def get_book(book_id: str) -> dict:
             "chapters": [dict(row) for row in chapters],
             "cast": [dict(row) for row in cast],
         }
+    from skald.progress import read_progress
+
+    payload["book"].update(read_progress(book_id))
     return payload
 
 
@@ -217,11 +229,11 @@ def analyze(book_id: str) -> dict:
     book_id = _book_id(book_id)
     path = text_path(book_id)
     if not path.exists():
-        raise SkaldError("Textfilen saknas.")
+        raise SkaldError(t("lib.text_file_missing"))
     text = normalize(path.read_text(encoding="utf-8"))
     drafts = split_chapters(text)
     if not drafts:
-        raise SkaldError("Texten gick inte att dela.")
+        raise SkaldError(t("lib.split_failed"))
     settings = load()
     wanted = bool(settings.get("use_ai"))
     kept = None
@@ -232,7 +244,7 @@ def analyze(book_id: str) -> dict:
         )
     drafts = apply_index(drafts, kept)
     if not drafts:
-        raise SkaldError("Texten gick inte att dela.")
+        raise SkaldError(t("lib.split_failed"))
     ai = None
     if wanted and understanding_ready():
         ai = read_book(
@@ -259,7 +271,7 @@ def analyze(book_id: str) -> dict:
 
     with connect() as conn:
         if conn.execute("SELECT 1 FROM book WHERE book_id = ?", (book_id,)).fetchone() is None:
-            raise SkaldError("Boken finns inte.")
+            raise SkaldError(t("book.missing"))
         saved_rows = conn.execute(
             """
             SELECT c.name, v.voice_name, v.rate_offset
@@ -344,9 +356,9 @@ def _title_of(book_id: str) -> str:
 def import_text(title: str, text: str, source_name: str = "") -> dict:
     cleaned = normalize(from_html(text))
     if word_count(cleaned) < 8:
-        raise SkaldError("Texten är för kort.")
+        raise SkaldError(t("lib.too_short"))
     if len(cleaned) > 1_500_000:
-        raise SkaldError("Texten är för lång för den här versionen.")
+        raise SkaldError(t("lib.too_long"))
     book_id = uuid.uuid4().hex[:12]
     chosen = _clean_line(title, 160) or _first_title(cleaned)
     text_path(book_id).write_text(cleaned, encoding="utf-8")
@@ -358,7 +370,11 @@ def import_text(title: str, text: str, source_name: str = "") -> dict:
             """,
             (book_id, chosen, _clean_line(source_name, 180), word_count(cleaned), _now()),
         )
-    return analyze(book_id)
+    try:
+        return analyze(book_id)
+    except Exception:
+        delete_book(book_id)  # annars ligger en tom bok kvar på hyllan
+        raise
 
 
 def _first_title(text: str) -> str:
@@ -366,7 +382,7 @@ def _first_title(text: str) -> str:
         stripped = line.strip().lstrip("#").strip()
         if stripped:
             return stripped[:160]
-    return "Namnlös text"
+    return t("lib.untitled")
 
 
 def delete_book(book_id: str) -> dict:
@@ -375,7 +391,7 @@ def delete_book(book_id: str) -> dict:
     with connect() as conn:
         row = conn.execute("SELECT book_id FROM book WHERE book_id = ?", (book_id,)).fetchone()
         if row is None:
-            raise SkaldError("Boken finns inte.")
+            raise SkaldError(t("book.missing"))
         conn.execute(
             """
             DELETE FROM character_voice
@@ -383,7 +399,7 @@ def delete_book(book_id: str) -> dict:
             """,
             (book_id,),
         )
-        for table in ("character", "chapter", "book_image", "section_artifact", "page_mark", "caption"):
+        for table in ("character", "chapter", "book_image", "section_artifact", "page_mark", "caption", "book_goal"):
             conn.execute(f"DELETE FROM {table} WHERE book_id = ?", (book_id,))
         conn.execute("DELETE FROM book WHERE book_id = ?", (book_id,))
     from skald.paths import home, images_dir
@@ -391,9 +407,11 @@ def delete_book(book_id: str) -> dict:
     folder = images_dir(book_id)
     if folder.is_dir():
         shutil.rmtree(folder, ignore_errors=True)
-    sources = home() / "sources"
-    if sources.is_dir():
-        for path in sources.glob(f"{book_id}*"):
+    for name, pattern in (("sources", f"{book_id}*"), ("covers", f"{book_id}.*"), ("texts", f"{book_id}.txt")):
+        folder = home() / name
+        if not folder.is_dir():
+            continue
+        for path in folder.glob(pattern):
             if path.is_file():
                 path.unlink(missing_ok=True)
     return {"ok": True}
@@ -405,7 +423,7 @@ def import_recording(file) -> dict:
     from skald.paths import sources_dir
 
     if file.stat().st_size > 1_200_000_000:
-        raise SkaldError("Filen är för stor.")
+        raise SkaldError(t("file.too_big"))
     kind = media_kind(file.suffix)
     segments = transcribe(file)
     drafts = chapter_drafts(segments)
@@ -449,7 +467,7 @@ def media_view(book_id: str) -> dict:
             (book_id,),
         ).fetchone()
         if book is None:
-            raise SkaldError("Boken finns inte.")
+            raise SkaldError(t("book.missing"))
         rows = conn.execute(
             """
             SELECT position, start_ms, end_ms, body
@@ -481,15 +499,15 @@ def import_file(path: str) -> dict:
 
     file = Path(path).expanduser()
     if not file.is_file():
-        raise SkaldError("Filen finns inte.")
+        raise SkaldError(t("file.missing"))
     suffix = file.suffix.lower()
     if suffix in MEDIA_SUFFIXES:
         return import_recording(file)
     if suffix not in BOOK_SUFFIXES:
-        raise SkaldError("Skald läser pdf, epub, docx, txt, md, html, och film eller ljud.")
+        raise SkaldError(t("lib.formats"))
     limit = 8_000_000 if suffix in TEXT_SUFFIXES else 40_000_000
     if file.stat().st_size > limit:
-        raise SkaldError("Filen är för stor.")
+        raise SkaldError(t("file.too_big"))
     book = import_text(file.stem, read_document(file), source_name=file.name)
     book_id = book["book"]["book_id"]
     _store_original(book_id, file)
@@ -576,7 +594,7 @@ def ensure_pages(book_id: str, start: int = 1, count: int = 6) -> dict:
             (book_id,),
         ).fetchone()
     if book is None:
-        raise SkaldError("Boken finns inte.")
+        raise SkaldError(t("book.missing"))
     source = str(book["source_path"] or "")
     file = home() / source if source else Path()
     if not source.lower().endswith(".pdf") or not file.is_file():
@@ -598,7 +616,7 @@ def read_page_words(book_id: str, start: int = 1, count: int = 6) -> dict:
             (book_id,),
         ).fetchone()
     if book is None:
-        raise SkaldError("Boken finns inte.")
+        raise SkaldError(t("book.missing"))
     source = str(book["source_path"] or "")
     file = home() / source if source else Path()
     if not source.lower().endswith(".pdf") or not file.is_file():
@@ -615,11 +633,11 @@ def get_original(book_id: str, position: int) -> dict:
     try:
         position = int(position)
     except (TypeError, ValueError) as exc:
-        raise SkaldError("Välj ett kapitel.") from exc
+        raise SkaldError(t("chapter.pick")) from exc
     with connect() as conn:
         book = conn.execute("SELECT original_kind FROM book WHERE book_id = ?", (book_id,)).fetchone()
         if book is None:
-            raise SkaldError("Boken finns inte.")
+            raise SkaldError(t("book.missing"))
         images = conn.execute(
             """
             SELECT position, kind, image_path, anchor_text, width, height
@@ -651,6 +669,10 @@ def get_original(book_id: str, position: int) -> dict:
             "kind": "pages",
             "pages": [picture(row) for row in images],
             "start_page": starts[at],
+            "chapter_pages": [
+                {"position": int(row["position"]), "page": page}
+                for row, page in zip(chapters, starts)
+            ],
         }
     paragraphs = [split_paragraphs(str(row["body"])) for row in chapters]
     places = place_figures(paragraphs, [str(row["anchor_text"]) for row in images])
@@ -666,14 +688,19 @@ def get_original(book_id: str, position: int) -> dict:
 
 
 def import_sample() -> dict:
+    """Exempelboken på språket som visas: Bryggan på svenska, The Jetty på engelska."""
+    from skald.i18n import current
+
+    sample = SAMPLES.get(current(), SAMPLES["sv"])
     with connect() as conn:
         row = conn.execute(
-            "SELECT book_id FROM book WHERE source_name = 'exempel' ORDER BY created_at DESC LIMIT 1"
+            "SELECT book_id FROM book WHERE source_name = ? ORDER BY created_at DESC LIMIT 1",
+            (sample["source"],),
         ).fetchone()
         existing = str(row["book_id"]) if row else ""
     if existing:
         return get_book(existing)
-    return import_text(SAMPLE_TITLE, SAMPLE_TEXT, source_name="exempel")
+    return import_text(sample["title"], sample["text"], source_name=sample["source"])
 
 
 def set_voice(book_id: str, name: str, voice_name: str) -> dict:
@@ -681,14 +708,14 @@ def set_voice(book_id: str, name: str, voice_name: str) -> dict:
     person = _canon(name)
     voice = safe_voice_name(voice_name)
     if voice_name.strip() and not voice:
-        raise SkaldError("Röstnamnet kan inte användas.")
+        raise SkaldError(t("voice.bad_name"))
     with connect() as conn:
         row = conn.execute(
             "SELECT character_id FROM character WHERE book_id = ? AND name = ?",
             (book_id, person),
         ).fetchone()
         if row is None:
-            raise SkaldError("Rollen finns inte i den här boken.")
+            raise SkaldError(t("lib.no_role"))
         if not voice:
             conn.execute("DELETE FROM character_voice WHERE character_id = ?", (row["character_id"],))
         else:
@@ -711,6 +738,7 @@ def _decorate(segments: list[dict], assignment: dict[str, dict]) -> list[dict]:
         voice = assignment.get(speaker) or narrator
         shaped = shape(segment["emotion"])
         rate = max(-10, min(10, shaped["rate"] + int(voice.get("rate_offset") or 0)))
+        heading = bool(segment.get("heading"))
         spoken.append({
             "speaker": speaker,
             "emotion": segment["emotion"],
@@ -719,7 +747,8 @@ def _decorate(segments: list[dict], assignment: dict[str, dict]) -> list[dict]:
             "voice_name": voice.get("voice_name") or "",
             "rate": rate,
             "volume": shaped["volume"],
-            "pause_ms": shaped["pause_ms"],
+            "pause_ms": pause_for(segment["text"], heading),
+            "heading": heading,
         })
     for index, segment in enumerate(spoken, start=1):
         segment["position"] = index
@@ -731,30 +760,40 @@ def prepare_chapter(book_id: str, position: int, voices: list[dict] | None = Non
     try:
         position = int(position)
     except (TypeError, ValueError) as exc:
-        raise SkaldError("Välj ett kapitel.") from exc
+        raise SkaldError(t("chapter.pick")) from exc
     with connect() as conn:
         chapter = conn.execute(
             "SELECT position, title, summary, mood, body FROM chapter WHERE book_id = ? AND position = ?",
             (book_id, position),
         ).fetchone()
-        if chapter is None:
-            raise SkaldError("Kapitlet finns inte.")
+    if chapter is None:
+        raise SkaldError(t("chapter.missing"))
+    body = str(chapter["body"])
+    rewrite = bool(load().get("rewrite"))
+    chosen = perform(body) if rewrite else as_written(body)
+    mode = "rewrite" if rewrite else "original"
+    # AI-anropet kan ta en stund och görs därför utan öppen databas, annars blir den låst för resten.
+    normalized = []
+    for segment in chosen:
+        speaker = _canon(str(segment.get("speaker") or "")) or NARRATOR
+        normalized.append({
+            "speaker": speaker,
+            "emotion": normalize_emotion(str(segment.get("emotion") or "")),
+            "text": _clean_line(str(segment.get("text") or ""), 2000),
+        })
+    normalized = [segment for segment in normalized if segment["text"]]
+    from skald.ai import inhabit
+
+    narrator_at = [index for index, segment in enumerate(normalized) if segment["speaker"] == NARRATOR]
+    feelings = inhabit([normalized[index]["text"] for index in narrator_at])
+    if feelings:
+        for index, feeling in zip(narrator_at, feelings):
+            normalized[index]["emotion"] = feeling
+    with connect() as conn:
         cast_rows = conn.execute(
             "SELECT name, role, trait, voice_hint FROM character WHERE book_id = ?",
             (book_id,),
         ).fetchall()
-        body = str(chapter["body"])
-        chosen = perform(body) if load().get("rewrite") else as_written(body)
-        mode = "rewrite" if load().get("rewrite") else "original"
-        normalized = []
-        for segment in chosen:
-            speaker = _canon(str(segment.get("speaker") or "")) or NARRATOR
-            normalized.append({
-                "speaker": speaker,
-                "emotion": normalize_emotion(str(segment.get("emotion") or "")),
-                "text": _clean_line(str(segment.get("text") or ""), 2000),
-            })
-        normalized = [segment for segment in normalized if segment["text"]]
         known = {str(row["name"]) for row in cast_rows}
         for segment in normalized:
             speaker = segment["speaker"]
@@ -786,15 +825,23 @@ def prepare_chapter(book_id: str, position: int, voices: list[dict] | None = Non
             row["name"]: {"voice_name": row["voice_name"], "rate_offset": row["rate_offset"]}
             for row in saved_rows
         }
-        chapter_title = str(chapter["title"])
+        chapter_title = str(chapter["title"]).strip()
+        folded = re.sub(r"\s+", " ", chapter_title).casefold()
+        marked = False
+        if folded:
+            for segment in normalized[:4]:
+                if re.sub(r"\s+", " ", segment["text"]).casefold() == folded:
+                    segment["heading"] = True
+                    marked = True
+                    break
+            if not marked:
+                normalized.insert(0, {"speaker": NARRATOR, "emotion": "calm", "text": chapter_title, "heading": True})
         chapter_summary = str(chapter["summary"])
         chapter_mood = str(chapter["mood"])
         language_row = conn.execute("SELECT language FROM book WHERE book_id = ?", (book_id,)).fetchone()
         language = str(language_row["language"] or "") if language_row else ""
     installed = voices if voices is not None else list_voices()
     assignment = assign_voices(cast, installed, saved, language=language)
-    if not normalized or normalized[0]["text"] != chapter_title:
-        normalized.insert(0, {"speaker": NARRATOR, "emotion": "calm", "text": chapter_title})
     segments = _decorate(normalized, assignment)
     for segment, starts in zip(segments, paragraph_breaks(body, [segment["text"] for segment in segments])):
         segment["paragraph"] = starts

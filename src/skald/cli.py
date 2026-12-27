@@ -5,11 +5,14 @@ from __future__ import annotations
 import json
 import sys
 import traceback
+from pathlib import Path
 
 from skald.errors import SkaldError
+from skald.i18n import t, use as use_lang
 from skald.clone import clone_voice
 from skald.glance import ask_section, explain_image, list_artifacts
-from skald.marks import add_mark, list_marks, selection_ai
+from skald.hearing import hear_phrase
+from skald.marks import add_mark, delete_mark, list_marks, list_notes, selection_ai
 from skald.library import (
     analyze,
     delete_book,
@@ -26,6 +29,7 @@ from skald.library import (
     set_voice,
 )
 from skald.paths import home
+from skald.progress import finish_loop, set_goal
 from skald.piper import download as download_voices
 from skald.piper import piper_installed
 from skald.settings import load, save
@@ -66,6 +70,13 @@ def dispatch(argv: list[str], stdin: str) -> dict:
         return {"ok": True, "voices": list_voices()}
     if command == "books":
         return list_books()
+    if command == "set-goal":
+        payload = json.loads(stdin or "{}")
+        if not isinstance(payload, dict):
+            raise SkaldError(t("cli.goal_json"))
+        return set_goal(str(payload.get("book_id") or ""), payload.get("goal"))
+    if command == "finish-loop":
+        return finish_loop(argv[1] if len(argv) > 1 else "")
     if command == "delete-book":
         return delete_book(argv[1] if len(argv) > 1 else "")
     if command == "book":
@@ -73,7 +84,7 @@ def dispatch(argv: list[str], stdin: str) -> dict:
     if command == "import-text":
         payload = json.loads(stdin or "{}")
         if not isinstance(payload, dict):
-            raise SkaldError("Texten måste skickas som JSON.")
+            raise SkaldError(t("cli.text_json"))
         return import_text(str(payload.get("title") or ""), str(payload.get("text") or ""))
     if command == "import-file":
         return import_file(argv[1] if len(argv) > 1 else "")
@@ -84,7 +95,7 @@ def dispatch(argv: list[str], stdin: str) -> dict:
     if command == "set-voice":
         payload = json.loads(stdin or "{}")
         if not isinstance(payload, dict):
-            raise SkaldError("Röstvalet måste vara JSON.")
+            raise SkaldError(t("cli.voice_choice_json"))
         return set_voice(
             str(payload.get("book_id") or ""),
             str(payload.get("name") or ""),
@@ -115,39 +126,50 @@ def dispatch(argv: list[str], stdin: str) -> dict:
     if command == "soniox-key":
         payload = json.loads(stdin or "{}")
         if not isinstance(payload, dict):
-            raise SkaldError("Nyckeln måste skickas som JSON.")
+            raise SkaldError(t("cli.key_json"))
         save_key(str(payload.get("key") or ""))
         return {"ok": True, "soniox": True}
     if command == "marks":
         return list_marks(argv[1] if len(argv) > 1 else "", argv[2] if len(argv) > 2 else 1)
+    if command == "notes":
+        return list_notes(argv[1] if len(argv) > 1 else "")
+    if command == "delete-mark":
+        payload = json.loads(stdin or "{}")
+        if not isinstance(payload, dict):
+            raise SkaldError(t("cli.note_json"))
+        return delete_mark(str(payload.get("book_id") or ""), str(payload.get("mark_id") or ""))
     if command == "add-mark":
         payload = json.loads(stdin or "{}")
         if not isinstance(payload, dict):
-            raise SkaldError("Markeringen måste skickas som JSON.")
+            raise SkaldError(t("cli.mark_json"))
         return add_mark(
             str(payload.get("book_id") or ""),
             payload.get("chapter") or 1,
             str(payload.get("kind") or ""),
             str(payload.get("quote") or ""),
             str(payload.get("comment") or ""),
+            str(payload.get("body") or ""),
+            payload.get("page") or 0,
+            payload.get("anchor_y") or 0,
         )
     if command == "selection-ai":
         payload = json.loads(stdin or "{}")
         if not isinstance(payload, dict):
-            raise SkaldError("Frågan måste skickas som JSON.")
+            raise SkaldError(t("cli.question_json"))
         return selection_ai(
             str(payload.get("book_id") or ""),
             payload.get("chapter") or 1,
             str(payload.get("quote") or ""),
-            str(payload.get("task") or "rewrite"),
+            str(payload.get("task") or "question"),
             str(payload.get("prompt") or ""),
+            str(payload.get("page_text") or ""),
         )
     if command == "artifacts":
         return list_artifacts(argv[1] if len(argv) > 1 else "", argv[2] if len(argv) > 2 else 1)
     if command == "explain-image":
         payload = json.loads(stdin or "{}")
         if not isinstance(payload, dict):
-            raise SkaldError("Bilden måste skickas som JSON.")
+            raise SkaldError(t("cli.image_json"))
         return explain_image(
             str(payload.get("book_id") or ""),
             payload.get("chapter") or 1,
@@ -156,7 +178,7 @@ def dispatch(argv: list[str], stdin: str) -> dict:
     if command == "ask-section":
         payload = json.loads(stdin or "{}")
         if not isinstance(payload, dict):
-            raise SkaldError("Frågan måste skickas som JSON.")
+            raise SkaldError(t("cli.question_json"))
         return ask_section(
             str(payload.get("book_id") or ""),
             payload.get("chapter") or 1,
@@ -167,7 +189,7 @@ def dispatch(argv: list[str], stdin: str) -> dict:
     if command == "clone-voice":
         payload = json.loads(stdin or "{}")
         if not isinstance(payload, dict):
-            raise SkaldError("Rösten måste skickas som JSON.")
+            raise SkaldError(t("cli.voice_json"))
         return clone_voice(
             str(payload.get("path") or ""),
             str(payload.get("name") or ""),
@@ -176,17 +198,19 @@ def dispatch(argv: list[str], stdin: str) -> dict:
     if command == "mind-key":
         payload = json.loads(stdin or "{}")
         if not isinstance(payload, dict):
-            raise SkaldError("Nyckeln måste skickas som JSON.")
+            raise SkaldError(t("cli.key_json"))
         save_mind_key(str(payload.get("kind") or ""), str(payload.get("key") or ""))
         return {"ok": True, "mind_key": True}
+    if command == "hear":
+        return hear_phrase(Path(argv[1] if len(argv) > 1 else ""))
     if command == "settings-get":
         return {"ok": True, "settings": load()}
     if command == "settings-set":
         payload = json.loads(stdin or "{}")
         if not isinstance(payload, dict):
-            raise SkaldError("Inställningarna måste vara JSON.")
+            raise SkaldError(t("cli.settings_json"))
         return {"ok": True, "settings": save(payload)}
-    raise SkaldError(f"Okänt kommando: {command}")
+    raise SkaldError(t("cli.unknown_command", command=command))
 
 
 def serve() -> int:
@@ -200,7 +224,7 @@ def serve() -> int:
         try:
             job = json.loads(text)
         except json.JSONDecodeError:
-            print(json.dumps({"ok": False, "error": "Ogiltig rad."}, ensure_ascii=False), flush=True)
+            print(json.dumps({"ok": False, "error": t("cli.bad_line")}, ensure_ascii=False), flush=True)
             continue
         if not isinstance(job, dict):
             continue
@@ -209,13 +233,15 @@ def serve() -> int:
             return 0
         args = job.get("args") if isinstance(job.get("args"), list) else []
         raw = job.get("stdin") if isinstance(job.get("stdin"), str) else ""
-        try:
-            result = dispatch([str(item) for item in args], raw)
-        except SkaldError as exc:
-            result = {"ok": False, "error": str(exc)}
-        except Exception as exc:
-            traceback.print_exc(file=sys.stderr)
-            result = {"ok": False, "error": str(exc)}
+        # Fönstret skickar med språket det visar, så felen kommer på samma språk.
+        with use_lang(job.get("lang")):
+            try:
+                result = dispatch([str(item) for item in args], raw)
+            except SkaldError as exc:
+                result = {"ok": False, "error": str(exc)}
+            except Exception as exc:
+                traceback.print_exc(file=sys.stderr)
+                result = {"ok": False, "error": str(exc)}
         if isinstance(result, dict):
             result["id"] = job.get("id")
         print(json.dumps(result, ensure_ascii=False), flush=True)

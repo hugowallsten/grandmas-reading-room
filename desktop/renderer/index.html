@@ -1,158 +1,301 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: skald:; media-src 'self' data: blob: skald:; connect-src 'self'; object-src 'none'; base-uri 'none'" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Högläsaren" />
-  <meta name="theme-color" content="#ffffff" />
-  <title>Högläsaren</title>
-  <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="icon" href="/icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,560;1,9..144,560&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;display=swap" />
+  <meta name="apple-mobile-web-app-title" content="Grandma's Reading Room" />
+  <meta name="theme-color" content="#5e3f86" />
+  <title>Grandma's Reading Room</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body data-theme="white">
-  <video id="backdrop" hidden muted loop playsinline></video>
   <img id="backdrop-image" alt="" hidden />
-  <main id="shelf" class="library">
-    <header class="library-head">
-    <button type="button" id="logo" class="logo-btn" aria-label="Högläsaren">
-      <svg class="logo" viewBox="0 0 220 132" aria-hidden="true">
-        <g class="voice" fill="none" stroke="#8c3b2c" stroke-width="2" stroke-linecap="round">
-          <path d="M110 18c8 6 8 16 0 22" />
-          <path d="M110 10c14 10 14 28 0 38" />
-          <path d="M110 2c20 14 20 40 0 54" />
+
+  <!-- Mormor (Grandma på engelska). En omfärgad bearbetning av maskoten Messy (MIT), se THIRD-PARTY.md. Klonas in i varje .mormor-fig av mormor.js. -->
+  <template id="mormor-art">
+    <svg class="mormor-svg" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="mormor-skin" gradientUnits="userSpaceOnUse" x1="40" y1="90" x2="470" y2="500">
+          <stop offset="0" stop-color="#b48fd2" /><stop offset="1" stop-color="#5e3f86" />
+        </linearGradient>
+      </defs>
+      <g class="m-waves" fill="none" stroke="#f1dc9a" stroke-width="9" stroke-linecap="round">
+        <path d="M14 232 Q-4 262 14 292" /><path d="M-8 214 Q-36 262 -8 310" />
+      </g>
+      <g class="m-head">
+        <g class="m-hair" fill="#f8f4ea" stroke="#9a8fa6" stroke-width="7" stroke-linejoin="round">
+          <circle cx="96" cy="112" r="34" /><circle cx="52" cy="146" r="28" /><circle cx="40" cy="190" r="20" />
+          <circle cx="416" cy="112" r="34" /><circle cx="460" cy="146" r="28" /><circle cx="472" cy="190" r="20" />
+          <circle cx="150" cy="92" r="38" /><circle cx="218" cy="66" r="42" />
+          <circle cx="292" cy="64" r="42" /><circle cx="358" cy="92" r="38" />
         </g>
-        <path d="M18 46h86c6 18 6 46 0 70H18c8-18 8-52 0-70z" fill="#fff" stroke="#161616" stroke-width="2" />
-        <path d="M202 46H116c-6 18-6 46 0 70h86c-8-18-8-52 0-70z" fill="#fff" stroke="#161616" stroke-width="2" />
-        <path d="M104 40c4 22 4 62 0 84" fill="none" stroke="#161616" stroke-width="2" />
-        <path d="M36 68h48M36 82h40M132 68h48M140 82h40" fill="none" stroke="#6f6256" stroke-width="1.5" stroke-linecap="round" />
-      </svg>
-    </button>
-    <h1>Högläsaren</h1>
-    <p class="lede">Biblioteket. Välj en bok i hyllan, eller lämna in en ny.</p>
+        <path class="m-body" d="M136 92 H376 C440 92 484 136 484 200 V330 C484 394 440 438 376 438 H212 L96 500 L124 428 C68 412 28 376 28 322 V200 C28 136 72 92 136 92 Z" fill="url(#mormor-skin)" />
+        <g class="m-curls" fill="none" stroke="#9a8fa6" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M132 96 C116 70 146 52 164 68 C176 80 160 94 148 86" />
+          <path d="M196 70 C186 40 222 26 240 44 C252 58 236 72 224 64" />
+          <path d="M270 66 C268 34 308 24 322 46 C332 62 314 74 302 66" />
+          <path d="M342 92 C356 64 394 66 396 92 C397 108 378 112 372 100" />
+          <path d="M84 114 C70 92 104 84 112 104 C116 118 98 122 94 112" /><path d="M40 146 C30 130 54 120 64 134" />
+          <path d="M428 114 C442 92 408 84 400 104 C396 118 414 122 418 112" /><path d="M472 146 C482 130 458 120 448 134" />
+        </g>
+        <g fill="none" stroke="#34203f" stroke-width="12" stroke-linecap="round">
+          <path class="m-brow m-brow-l" d="M142 176 Q182 146 224 170" />
+          <path class="m-brow m-brow-r" d="M290 172 Q330 148 366 168" />
+        </g>
+        <g class="m-eye m-eye-l">
+          <circle cx="186" cy="248" r="46" fill="#fbf5da" />
+          <g class="m-pupil"><circle cx="196" cy="254" r="19" fill="#271638" /><circle cx="203" cy="247" r="6.5" fill="#fbf5da" /></g>
+          <path class="m-glad" d="M158 262 Q188 226 218 262" fill="none" stroke="#271638" stroke-width="12" stroke-linecap="round" />
+        </g>
+        <g class="m-eye m-eye-r">
+          <circle cx="326" cy="252" r="41" fill="#fbf5da" />
+          <g class="m-pupil"><circle cx="334" cy="257" r="17" fill="#271638" /><circle cx="340" cy="250" r="5.5" fill="#fbf5da" /></g>
+          <path class="m-glad" d="M300 266 Q328 232 356 266" fill="none" stroke="#271638" stroke-width="12" stroke-linecap="round" />
+        </g>
+        <g class="m-glasses" fill="none" stroke="#f1dc9a" stroke-width="9" stroke-linecap="round">
+          <circle cx="186" cy="250" r="60" fill="#fff" fill-opacity=".10" />
+          <circle cx="326" cy="254" r="55" fill="#fff" fill-opacity=".10" />
+          <path d="M245 246 Q256 232 272 248" />
+          <path d="M127 238 L84 226" /><path d="M380 242 L430 230" />
+          <path d="M84 226 C60 300 58 360 84 384" stroke-width="4" stroke-dasharray="2 9" />
+          <path d="M430 230 C456 300 458 350 440 384" stroke-width="4" stroke-dasharray="2 9" />
+          <path d="M150 214 Q168 198 190 196" stroke="#fff" stroke-opacity=".5" stroke-width="6" />
+        </g>
+        <circle class="m-cheek" cx="118" cy="322" r="24" fill="#f0a0b4" fill-opacity=".5" />
+        <circle class="m-cheek" cx="392" cy="318" r="24" fill="#f0a0b4" fill-opacity=".5" />
+        <path class="m-mouth m-smile" d="M190 340 Q250 392 322 330" fill="none" stroke="#271638" stroke-width="14" stroke-linecap="round" />
+        <ellipse class="m-mouth m-talk" cx="256" cy="358" rx="34" ry="22" fill="#271638" />
+        <circle class="m-mouth m-oh" cx="256" cy="360" r="15" fill="#271638" />
+        <path class="m-mouth m-wavy" d="M196 362 q15 -18 30 0 t30 0 t30 0 t30 0" fill="none" stroke="#271638" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" />
+        <g transform="translate(6 -12) scale(.9)"><path class="m-spark" d="M440 150 L449 176 L475 185 L449 194 L440 220 L431 194 L405 185 L431 176 Z" fill="#f6d366" /></g>
+        <path class="m-ask" d="M388 152 q0 -24 24 -24 q24 0 24 22 q0 14 -14 22 q-8 5 -8 16 M414 212 v2" fill="none" stroke="#f6d366" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+    </svg>
+  </template>
+
+
+  <header id="topbar" class="topbar">
+    <div class="topbar-start">
+      <button type="button" id="open-settings" class="btn" aria-expanded="false" aria-controls="gear" data-i18n="top.settings">Settings</button>
+      <button type="button" id="read-menu" class="btn" aria-expanded="false" aria-controls="read-drawer" data-i18n="top.menu">Menu</button>
+    </div>
+    <p id="top-title" class="top-title" aria-live="off"></p>
+    <div class="topbar-end">
+      <div class="window-controls" role="group" aria-label="Window size" data-i18n-aria-label="win.size">
+        <div class="segmented">
+          <button type="button" id="win-full" data-win="full" aria-pressed="true" title="The whole screen" data-i18n-title="win.full.title" data-i18n="win.full">Full</button>
+          <button type="button" id="win-half" data-win="half" aria-pressed="false" title="Half the screen" data-i18n-title="win.half.title" data-i18n="win.half">Half</button>
+          <button type="button" id="win-small" data-win="small" aria-pressed="false" title="Small window" data-i18n-title="win.small.title" data-i18n="win.small">Small</button>
+        </div>
+        <button type="button" id="win-screen" class="btn" title="Move to the next screen" data-i18n-title="win.screen.title" data-i18n="common.screen">Screen</button>
+        <button type="button" id="win-min" class="btn icon" aria-label="Minimize" data-i18n-aria-label="win.min" title="Minimize" data-i18n-title="win.min">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" /></svg>
+        </button>
+        <button type="button" id="win-close" class="btn icon" aria-label="Close Grandma&#x27;s Reading Room" data-i18n-aria-label="win.close" title="Close Grandma&#x27;s Reading Room" data-i18n-title="win.close">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+        </button>
+      </div>
+      <button type="button" id="close-read" class="btn close-read" hidden aria-label="Back to the shelf" data-i18n-aria-label="read.back_to_shelf" title="Back to the shelf (Esc)" data-i18n-title="read.back_to_shelf.title">
+        <span data-i18n="common.shelf">Shelf</span>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="shelf" class="library">
+    <div class="dust" aria-hidden="true"></div>
+    <header class="library-head">
+      <div class="library-name">
+        <svg class="lamp" viewBox="0 0 96 96" aria-hidden="true">
+          <ellipse class="lamp-glow" cx="48" cy="60" rx="44" ry="26" />
+          <path d="M48 84 V52" fill="none" stroke="#a87720" stroke-width="5" stroke-linecap="round" />
+          <path d="M26 88 h44 a4 4 0 0 0 -4 -6 H30 a4 4 0 0 0 -4 6z" fill="#e2b65a" stroke="#a87720" stroke-width="1.5" />
+          <path d="M12 46 Q12 26 32 26 H64 Q84 26 84 46 Z" fill="#2f6b4f" stroke="#1d4634" stroke-width="2" />
+          <path d="M22 40 Q24 31 36 31 H52" fill="none" stroke="#8fd0ae" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" />
+          <path d="M10 46 H86" stroke="#e2b65a" stroke-width="4" stroke-linecap="round" />
+          <path d="M70 48 v14" stroke="#e2b65a" stroke-width="1.5" stroke-dasharray="1 3" stroke-linecap="round" /><circle cx="70" cy="65" r="2.4" fill="#e2b65a" />
+        </svg>
+        <h1 data-i18n="app.name">Grandma's Reading Room</h1>
+      </div>
+      <div id="greeter" class="mormor-say greeter" data-mood="idle">
+        <button type="button" id="logo" class="logo-btn mormor-fig" aria-label="Grandma&#x27;s Reading Room. Press to hear the name." data-i18n-aria-label="logo.label"></button>
+        <div class="loan-card tail-left">
+          <p id="greeter-line" class="line"></p>
+          <span id="greeter-stamp" class="stamp" aria-hidden="true"></span>
+        </div>
+      </div>
     </header>
-    <div id="shelf-tabs" class="shelf-tabs"></div>
+    <nav id="shelf-tabs" class="shelf-tabs" aria-label="Shelves" data-i18n-aria-label="shelf.tabs"></nav>
     <div id="shelf-well" class="shelf-well">
-      <ul id="books" class="stacks"></ul>
+      <ul id="books" class="stacks" aria-label="Books on the shelf" data-i18n-aria-label="shelf.books"></ul>
+      <div id="shelf-empty" class="shelf-empty mormor-say" data-mood="idle" hidden>
+        <span class="mormor-fig"></span>
+        <div class="loan-card tail-left">
+          <h2 id="shelf-empty-title" data-i18n="shelf.empty.title">The shelf is empty</h2>
+          <p id="shelf-empty-text" class="line"></p>
+        </div>
+      </div>
     </div>
     <div class="catalog">
-      <button type="button" id="shelf-up" class="plaque">Upp</button>
-      <button type="button" id="add" class="plaque">Lägg in text</button>
-      <button type="button" id="open" class="plaque">Öppna fil</button>
-      <button type="button" id="sample" class="plaque">Prova Bryggan</button>
-      <button type="button" id="phone" class="plaque">Till telefonen</button>
-      <button type="button" id="shelf-down" class="plaque">Ner</button>
+      <div class="catalog-main" role="group" aria-label="Add a book" data-i18n-aria-label="shelf.add_group">
+        <button type="button" id="add" class="plaque primary" data-i18n="shelf.add_text">Add text</button>
+        <button type="button" id="open" class="plaque primary" data-i18n="shelf.open_file">Open file</button>
+        <button type="button" id="sample" class="plaque" data-i18n="shelf.sample">Try The Jetty</button>
+        <button type="button" id="phone" class="plaque" aria-expanded="false" aria-controls="phone-card" data-i18n="shelf.phone">On your phone</button>
+      </div>
+      <div class="catalog-scroll" role="group" aria-label="Scroll the shelf" data-i18n-aria-label="shelf.scroll">
+        <button type="button" id="shelf-up" class="plaque" data-i18n="shelf.up">Up</button>
+        <button type="button" id="shelf-down" class="plaque" data-i18n="shelf.down">Down</button>
+      </div>
     </div>
-    <section id="phone-card" class="phone-card" hidden>
-      <p>Öppna länken i Chrome. Bokmärk den, eller lägg till den på hemskärmen.</p>
-      <div id="qr"></div>
-      <p id="phone-url" class="phone-url"></p>
-    </section>
   </main>
 
-  <aside id="book-card" class="book-card" hidden>
+  <section id="phone-card" class="phone-card card" hidden aria-label="On your phone" data-i18n-aria-label="shelf.phone">
+    <div class="panel-head">
+      <h2 data-i18n="shelf.phone">On your phone</h2>
+      <button type="button" id="phone-close" class="btn-card quiet" data-i18n="common.close">Close</button>
+    </div>
+    <p data-i18n="phone.help">Open the link in Chrome on your phone, on the same network as the computer. Bookmark it, or add it to the home screen.</p>
+    <div id="qr"></div>
+    <p id="phone-url" class="phone-url"></p>
+  </section>
+
+  <aside id="book-card" class="book-card card" hidden>
+    <p class="card-kind" data-i18n="card.kind">Library card</p>
     <div class="card-copy">
       <p class="card-title"></p>
       <p class="card-meta"></p>
       <p class="card-blurb"></p>
       <p class="card-level"></p>
     </div>
+    <p class="card-read" data-i18n="card.last_read">Last read</p>
+    <div class="card-stamps"></div>
   </aside>
-  <button type="button" id="close-read" class="close-read" hidden aria-label="Avsluta">×</button>
-  <section id="slip" class="slip" hidden aria-label="Liten vy">
+
+  <section id="slip" class="slip" hidden aria-label="Small reader" data-i18n-aria-label="slip.label">
     <header class="slip-bar">
-      <button type="button" id="slip-play">Spela</button>
-      <div class="slip-lines" role="group" aria-label="Antal meningar">
-        <button type="button" data-lines="1">1</button>
-        <button type="button" data-lines="2" aria-pressed="true">2</button>
-        <button type="button" data-lines="3">3</button>
+      <span id="slip-mormor" class="mormor-fig" data-mood="idle"></span>
+      <button type="button" id="slip-play" class="btn primary" data-i18n="common.play">Play</button>
+      <div class="slip-lines segmented" role="group" aria-label="Number of sentences" data-i18n-aria-label="slip.lines">
+        <button type="button" data-lines="1" aria-label="One sentence" data-i18n-aria-label="slip.one">1</button>
+        <button type="button" data-lines="2" aria-pressed="true" aria-label="Two sentences" data-i18n-aria-label="slip.two">2</button>
+        <button type="button" data-lines="3" aria-label="Three sentences" data-i18n-aria-label="slip.three">3</button>
       </div>
-      <button type="button" id="slip-smaller" aria-label="Mindre fönster">A−</button>
-      <button type="button" id="slip-bigger" aria-label="Större fönster">A+</button>
-      <button type="button" id="slip-close" aria-label="Tillbaka till boken">×</button>
+      <button type="button" id="slip-smaller" class="btn" aria-label="Smaller window" data-i18n-aria-label="slip.smaller">A−</button>
+      <button type="button" id="slip-bigger" class="btn" aria-label="Larger window" data-i18n-aria-label="slip.bigger">A+</button>
+      <button type="button" id="slip-close" class="btn icon" aria-label="Back to the book" data-i18n-aria-label="slip.back" title="Back to the book" data-i18n-title="slip.back">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+      </button>
     </header>
     <div id="slip-paper" class="slip-paper"></div>
   </section>
+
   <div id="speak-line" class="speak-line" hidden></div>
-  <div class="window-controls">
-    <button type="button" id="win-min" aria-label="Minimera">−</button>
-    <button type="button" id="win-close" aria-label="Stäng">×</button>
-  </div>
-  <div id="hold-menu" class="hold-menu" hidden>
-    <button type="button" id="hold-trash">Släng</button>
+
+  <div id="hold-menu" class="hold-menu card" hidden role="group" aria-label="Move the book or throw it away" data-i18n-aria-label="hold.group">
     <div id="hold-shelves" class="hold-shelves"></div>
+    <button type="button" id="hold-trash" class="btn-card danger" data-i18n="hold.trash">Throw the book away</button>
   </div>
+  <button type="button" id="shelf-bin" class="shelf-bin" hidden aria-label="Wastebasket. Drop the book here to throw it away." data-i18n-aria-label="bin.label">
+    <span class="bin-lid" aria-hidden="true"></span>
+    <span class="bin-can" aria-hidden="true"></span>
+    <span class="bin-label" data-i18n="bin.text">Drop here to throw away</span>
+  </button>
+
   <div id="spread" class="spread" hidden>
-    <nav id="contents" aria-label="Innehåll">
-      <img id="cover" class="cover" alt="Omslag" hidden />
-      <p class="chrome">Innehåll</p>
+    <!-- Den äldre uppställningen med innehåll till vänster. Används inte i läsvyn men koden läser elementen. -->
+    <nav id="contents" class="legacy" aria-label="Contents" data-i18n-aria-label="read.contents">
+      <img id="cover" class="cover" alt="Cover" data-i18n-alt="read.cover" hidden />
+      <p class="chrome" data-i18n="read.contents">Contents</p>
       <ol id="chapters"></ol>
     </nav>
-    <section class="desk" aria-label="Boken">
-      <div class="desk-bar">
+    <section class="desk" aria-label="The book" data-i18n-aria-label="common.the_book">
+      <div class="desk-bar legacy">
         <div class="desk-left">
-          <button type="button" id="back" class="text">← Hyllan</button>
-          <button type="button" id="toggle-contents" class="text" aria-controls="contents" aria-expanded="true">Dölj innehåll</button>
+          <button type="button" id="back" class="text" data-i18n="common.shelf">Shelf</button>
+          <button type="button" id="toggle-contents" class="text" aria-controls="contents" aria-expanded="true" data-i18n="read.hide_contents">Hide contents</button>
         </div>
       </div>
       <article id="page" class="page" lang="sv">
-        <header class="page-head">
+        <header class="page-head legacy">
           <p class="chrome" id="kicker"></p>
           <h1 id="book-title"></h1>
           <p class="lede" id="about"></p>
         </header>
-        <h2 class="chapter-title" id="chapter-title"></h2>
+        <h2 class="chapter-title legacy" id="chapter-title"></h2>
         <p id="original-note" class="original-note" hidden></p>
         <div class="book" id="book">
-          <button type="button" id="turn-back" class="turn" aria-label="Föregående sida">‹</button>
+          <button type="button" id="turn-back" class="turn" aria-label="Previous spread" data-i18n-aria-label="read.prev_spread" title="Previous spread (Page Up)" data-i18n-title="read.prev_spread.title">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
+          </button>
           <div class="quire" id="quire">
-            <div class="leaf" id="leaf-left"></div>
+            <div class="leaf left" id="leaf-left"></div>
             <div class="leaf right" id="leaf-right"></div>
           </div>
-          <button type="button" id="turn-forward" class="turn" aria-label="Nästa sida">›</button>
+          <button type="button" id="turn-forward" class="turn" aria-label="Next spread" data-i18n-aria-label="read.next_spread" title="Next spread (Page Down)" data-i18n-title="read.next_spread.title">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+          </button>
         </div>
         <div id="leaf-measure" class="leaf measure" aria-hidden="true"></div>
         <div id="pdf-view" class="pdf-view" hidden>
-          <header class="pdf-bar">
-            <button type="button" id="pdf-side" aria-pressed="false" aria-label="Sidminiatyrer">▤</button>
+          <header class="pdf-bar" role="toolbar" aria-label="Pdf">
+            <button type="button" id="pdf-side" aria-pressed="false" aria-label="Page thumbnails" data-i18n-aria-label="pdf.thumbs" title="Page thumbnails" data-i18n-title="pdf.thumbs">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="4" height="5" /><rect x="2" y="9.5" width="4" height="4" /><path d="M9 4h5M9 7h5M9 10.5h5M9 13h3" /></svg>
+            </button>
+            <button type="button" id="pdf-note" data-i18n="common.note">Note</button>
             <label class="pdf-jump">
-              <input id="pdf-page-no" inputmode="numeric" value="1" aria-label="Sida" />
+              <input id="pdf-page-no" inputmode="numeric" value="1" aria-label="Go to page" data-i18n-aria-label="pdf.goto" />
               <span id="pdf-page-count">/ 1</span>
             </label>
-            <button type="button" id="pdf-zoom-out" aria-label="Zooma ut">−</button>
-            <button type="button" id="pdf-zoom-label" aria-expanded="false" aria-controls="pdf-zoom-menu">Bredd</button>
-            <button type="button" id="pdf-zoom-in" aria-label="Zooma in">+</button>
-            <button type="button" id="pdf-rotate" aria-label="Rotera medurs">↻</button>
+            <button type="button" id="pdf-zoom-out" aria-label="Zoom out" data-i18n-aria-label="pdf.zoom_out" title="Zoom out" data-i18n-title="pdf.zoom_out">−</button>
+            <button type="button" id="pdf-zoom-label" aria-expanded="false" aria-controls="pdf-zoom-menu" title="Choose size" data-i18n-title="pdf.pick_size" data-i18n="common.width">Width</button>
+            <button type="button" id="pdf-zoom-in" aria-label="Zoom in" data-i18n-aria-label="pdf.zoom_in" title="Zoom in" data-i18n-title="pdf.zoom_in">+</button>
+            <button type="button" id="pdf-rotate" aria-label="Rotate clockwise" data-i18n-aria-label="pdf.rotate" title="Rotate clockwise" data-i18n-title="pdf.rotate">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3" /></svg>
+            </button>
             <span class="pdf-bar-gap"></span>
-            <button type="button" id="pdf-download" aria-label="Ladda ner">↓</button>
-            <button type="button" id="pdf-print" aria-label="Skriv ut">⎙</button>
-            <button type="button" id="pdf-menu" aria-expanded="false" aria-label="Meny">⋮</button>
+            <button type="button" id="pdf-download" aria-label="Save the PDF" data-i18n-aria-label="pdf.save" title="Save the PDF" data-i18n-title="pdf.save">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" /></svg>
+            </button>
+            <button type="button" id="pdf-print" aria-label="Print" data-i18n-aria-label="pdf.print" title="Print" data-i18n-title="pdf.print">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6V2.5h7V6M4.5 11.5H3V6h10v5.5h-1.5" /><rect x="4.5" y="9.5" width="7" height="4" /></svg>
+            </button>
+            <button type="button" id="pdf-menu" aria-expanded="false" aria-controls="pdf-menu-panel" aria-label="More options" data-i18n-aria-label="pdf.more" title="More options" data-i18n-title="pdf.more">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3.5" r="1" /><circle cx="8" cy="8" r="1" /><circle cx="8" cy="12.5" r="1" /></svg>
+            </button>
             <div id="pdf-zoom-menu" class="pdf-menu" hidden>
-              <button type="button" data-zoom="width">Anpassa till bredd</button>
-              <button type="button" data-zoom="page">Anpassa till sida</button>
+              <button type="button" data-zoom="width" data-i18n="pdf.fit_width">Fit to width</button>
+              <button type="button" data-zoom="page" data-i18n="pdf.fit_page">Fit to page</button>
               <button type="button" data-zoom="0.5">50%</button>
               <button type="button" data-zoom="0.75">75%</button>
               <button type="button" data-zoom="1">100%</button>
               <button type="button" data-zoom="1.25">125%</button>
               <button type="button" data-zoom="1.5">150%</button>
               <button type="button" data-zoom="2">200%</button>
+              <button type="button" data-zoom="3">300%</button>
+              <button type="button" data-zoom="4">400%</button>
             </div>
             <div id="pdf-menu-panel" class="pdf-menu pdf-menu-end" hidden>
-              <button type="button" data-pdf="side">Sidminiatyrer</button>
-              <button type="button" data-pdf="width">Anpassa till bredd</button>
-              <button type="button" data-pdf="page">Anpassa till sida</button>
-              <button type="button" data-pdf="two">Två sidor</button>
-              <button type="button" data-pdf="rotate">Rotera medurs</button>
-              <button type="button" data-pdf="download">Ladda ner</button>
-              <button type="button" data-pdf="print">Skriv ut</button>
+              <button type="button" data-pdf="side" data-i18n="pdf.thumbs">Page thumbnails</button>
+              <button type="button" data-pdf="width" data-i18n="pdf.fit_width">Fit to width</button>
+              <button type="button" data-pdf="page" data-i18n="pdf.fit_page">Fit to page</button>
+              <button type="button" data-pdf="two" data-i18n="pdf.two">Two pages</button>
+              <button type="button" data-pdf="rotate" data-i18n="pdf.rotate">Rotate clockwise</button>
+              <button type="button" data-pdf="download" data-i18n="pdf.save">Save the PDF</button>
+              <button type="button" data-pdf="print" data-i18n="pdf.print">Print</button>
             </div>
           </header>
+          <div id="hear-mark" class="hear-mark" hidden aria-label="Listening" data-i18n-aria-label="common.listening">
+            <i></i><i></i><i></i><i></i>
+          </div>
           <div class="pdf-stage">
-            <aside id="pdf-thumbs" class="pdf-thumbs" hidden></aside>
-            <div id="pdf-scroll" class="pdf-scroll"></div>
+            <div id="pdf-thumbs" class="pdf-thumbs" hidden></div>
+            <div id="pdf-scroll" class="pdf-scroll" tabindex="0" aria-label="PDF pages" data-i18n-aria-label="pdf.pages"></div>
           </div>
         </div>
         <div id="film-view" class="film-view" hidden>
@@ -160,200 +303,293 @@
           <audio id="film-audio" controls preload="auto" hidden></audio>
           <p id="film-cue" class="film-cue"></p>
         </div>
-        <div class="ask" id="ask">
-          <button type="button" id="ask-listen">Prata</button>
-          <input id="ask-text" maxlength="500" placeholder="Fråga berättaren om det här avsnittet" />
-          <button type="button" id="ask-send">Fråga</button>
-          <button type="button" data-ask="simpler">Enklare</button>
-          <button type="button" data-ask="metaphor">Metafor</button>
-          <button type="button" data-ask="research">Ta reda på</button>
+        <div class="ask legacy" id="ask">
+          <button type="button" id="ask-listen" data-i18n="common.talk">Talk</button>
+          <input id="ask-text" maxlength="500" placeholder="Ask the narrator about this section" data-i18n-placeholder="ask.placeholder" aria-label="Ask the narrator" data-i18n-aria-label="ask.label" />
+          <button type="button" id="ask-send" data-i18n="common.ask">Ask</button>
+          <button type="button" data-ask="simpler" data-i18n="ask.simpler">Simpler</button>
+          <button type="button" data-ask="metaphor" data-i18n="ask.metaphor">Metaphor</button>
+          <button type="button" data-ask="research" data-i18n="ask.research">Find out</button>
         </div>
-        <section id="artifacts" aria-label="Anteckningar"></section>
+        <section id="artifacts" class="legacy" aria-label="Notes" data-i18n-aria-label="ask.notes"></section>
         <div id="sentences" class="sentences" hidden></div>
         <div id="original" class="original" hidden></div>
       </article>
     </section>
-    <footer class="player">
-      <div class="transport">
-        <button type="button" id="prev">Föregående</button>
-        <button type="button" id="play" class="play">Spela kapitlet</button>
-        <button type="button" id="next">Nästa</button>
-        <div class="speed">
-          <button type="button" id="speed" aria-expanded="false" aria-controls="speed-panel">1,00×</button>
-          <div id="speed-panel" class="speed-panel" hidden>
-            <p class="chrome">Hastighet</p>
-            <input id="speed-range" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="Hastighet" />
-            <div class="speed-picks">
-              <button type="button" data-speed="0.75">0,75×</button>
-              <button type="button" data-speed="1">1×</button>
-              <button type="button" data-speed="1.25">1,25×</button>
-              <button type="button" data-speed="1.5">1,5×</button>
-              <button type="button" data-speed="1.75">1,75×</button>
-              <button type="button" data-speed="2">2×</button>
+
+    <footer class="player" id="player" aria-label="Reading aloud and display" data-i18n-aria-label="player.label">
+      <div class="player-info">
+        <p id="rank" class="rank"> </p>
+        <label class="goal-set" for="goal"><span data-i18n="player.goal_before">Goal</span>
+          <input id="goal" type="number" min="1" max="99" value="10" />
+          <span data-i18n="player.goal_after">readings</span>
+        </label>
+        <p id="now" class="now"> </p>
+        <p id="progress" class="progress"> </p>
+      </div>
+      <div class="player-row">
+        <div class="dock dock-read transport" role="group" aria-label="Reading aloud" data-i18n-aria-label="player.transport">
+          <button type="button" id="prev" class="btn" title="Previous sentence (left arrow)" data-i18n-title="player.prev.title" data-i18n="player.prev">Previous</button>
+          <button type="button" id="play" class="btn primary play" title="Play or pause (space bar)" data-i18n-title="player.play.title" data-i18n="common.play_chapter">Play chapter</button>
+          <button type="button" id="next" class="btn" title="Next sentence (right arrow)" data-i18n-title="player.next.title" data-i18n="player.next">Next</button>
+          <button type="button" id="talk" class="btn" aria-pressed="false" title="Control with your voice" data-i18n-title="player.talk.title" data-i18n="common.talk">Talk</button>
+          <div class="speed">
+            <button type="button" id="speed" class="btn" aria-expanded="false" aria-controls="speed-panel" aria-label="Speed" data-i18n-aria-label="common.speed" title="Speed" data-i18n-title="common.speed">1.00×</button>
+            <div id="speed-panel" class="speed-panel card popover" hidden>
+              <label for="speed-range" data-i18n="common.speed">Speed</label>
+              <input id="speed-range" type="range" min="0.5" max="2" step="0.05" value="1" />
+              <div class="speed-picks" role="group" aria-label="Preset speeds" data-i18n-aria-label="player.speed_presets">
+                <button type="button" data-speed="0.75">0.75×</button>
+                <button type="button" data-speed="1">1×</button>
+                <button type="button" data-speed="1.25">1.25×</button>
+                <button type="button" data-speed="1.5">1.5×</button>
+                <button type="button" data-speed="1.75">1.75×</button>
+                <button type="button" data-speed="2">2×</button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-      <p id="now" class="now"> </p>
-      <p id="progress" class="chrome"> </p>
-      <div class="mode" role="group" aria-label="Visning">
-        <button type="button" id="mode-film" data-mode="film" hidden>Video</button>
-        <button type="button" id="mode-karaoke" data-mode="karaoke" aria-pressed="true">Boken</button>
-        <button type="button" id="mode-original" data-mode="original" aria-pressed="false">Som filen</button>
-      </div>
-      <div class="zoom" role="group" aria-label="Textstorlek">
-        <button type="button" id="zoom-out" aria-label="Mindre text">−</button>
-        <span id="zoom-label">100%</span>
-        <button type="button" id="zoom-in" aria-label="Större text">+</button>
-      </div>
-      <div class="paper-set">
-        <button type="button" id="paper" aria-expanded="false" aria-controls="paper-panel">Papper</button>
-        <div id="paper-panel" class="paper-panel" hidden>
-          <div class="paper-picks" role="group" aria-label="Tema">
-            <button type="button" data-theme="white" aria-pressed="true">Vitt</button>
-            <button type="button" data-theme="sepia">Sepia</button>
-            <button type="button" data-theme="dim">Dämpat</button>
-            <button type="button" data-theme="dusk">Skymning</button>
-            <button type="button" data-theme="night">Natt</button>
-            <button type="button" data-theme="aged">Gammalt</button>
-            <button type="button" data-theme="digital">Digitalt</button>
-            <button type="button" data-theme="script">Skrivstil</button>
+        <div class="player-more">
+          <div class="dock dock-page" role="group" aria-label="Page" data-i18n-aria-label="common.page">
+            <button type="button" id="page-back" class="btn" title="Previous page" data-i18n-title="player.page_back.title" data-i18n="player.page_back">Back</button>
+            <button type="button" id="page-forward" class="btn" title="Next page" data-i18n-title="player.page_forward.title" data-i18n="player.page_forward">Forward</button>
+            <button type="button" id="dock-note" class="btn" title="Put a note on the page" data-i18n-title="player.note.title" data-i18n="common.note">Note</button>
+            <button type="button" id="dock-index" class="btn" title="Chapters and notes" data-i18n-title="player.index.title" data-i18n="common.index">Index</button>
           </div>
-          <label for="paper-color">Färg</label>
-          <input id="paper-color" type="color" value="#ffffff" aria-label="Färg på pappret" />
+          <div class="dock dock-view mode segmented" role="group" aria-label="View" data-i18n-aria-label="player.view">
+            <button type="button" id="mode-film" data-mode="film" hidden data-i18n="common.video">Video</button>
+            <button type="button" id="mode-karaoke" data-mode="karaoke" aria-pressed="true" title="The text on paper" data-i18n-title="player.mode_book.title" data-i18n="player.mode_book">Book</button>
+            <button type="button" id="mode-original" data-mode="original" aria-pressed="false" title="The file as it looks" data-i18n-title="player.mode_original.title" data-i18n="player.mode_original">Original</button>
+          </div>
+          <div class="dock dock-size zoom" role="group" aria-label="Text size" data-i18n-aria-label="player.text_size">
+            <button type="button" id="zoom-out" class="btn icon" aria-label="Smaller text" data-i18n-aria-label="player.smaller_text" title="Smaller text (Ctrl −)" data-i18n-title="player.smaller_text.title">−</button>
+            <button type="button" id="zoom-label" class="btn" aria-label="Text size, reset to 100%" data-i18n-aria-label="player.zoom_reset" title="Reset to 100% (Ctrl 0)" data-i18n-title="player.zoom_reset.title">100%</button>
+            <button type="button" id="zoom-in" class="btn icon" aria-label="Larger text" data-i18n-aria-label="player.larger_text" title="Larger text (Ctrl +)" data-i18n-title="player.larger_text.title">+</button>
+            <button type="button" id="dock-zoom-out" class="btn" aria-label="Smaller page" data-i18n-aria-label="player.smaller_page" data-i18n="player.smaller">Smaller</button>
+            <button type="button" id="dock-zoom-in" class="btn" aria-label="Larger page" data-i18n-aria-label="player.larger_page" data-i18n="player.larger">Larger</button>
+          </div>
+          <div class="dock dock-look">
+            <div class="paper-set">
+              <button type="button" id="paper" class="btn" aria-expanded="false" aria-controls="paper-panel" data-i18n="player.paper">Paper</button>
+              <div id="paper-panel" class="paper-panel card popover" hidden>
+                <div class="paper-picks" role="group" aria-label="Paper" data-i18n-aria-label="player.paper">
+                  <button type="button" data-theme="white" aria-pressed="true" data-i18n="theme.white">White</button>
+                  <button type="button" data-theme="sepia" data-i18n="theme.sepia">Sepia</button>
+                  <button type="button" data-theme="dim" data-i18n="theme.dim">Dimmed</button>
+                  <button type="button" data-theme="aged" data-i18n="theme.aged">Aged</button>
+                  <button type="button" data-theme="digital" data-i18n="common.screen">Screen</button>
+                  <button type="button" data-theme="script" data-i18n="theme.script">Handwriting</button>
+                  <button type="button" data-theme="dusk" data-i18n="theme.dusk">Dusk</button>
+                  <button type="button" data-theme="night" data-i18n="theme.night">Night</button>
+                </div>
+                <label class="paper-own" for="paper-color"><span data-i18n="theme.own">Your own color</span>
+                  <input id="paper-color" type="color" value="#ffffff" />
+                </label>
+              </div>
+            </div>
+            <button type="button" id="reading-mode" class="legacy" aria-pressed="false" data-i18n="read.reading_mode">Reading mode</button>
+            <button type="button" id="mormor-toggle" class="btn" aria-pressed="true" title="Show or hide Grandma and her library card" data-i18n-title="player.grandma.title" data-i18n="figure.name">Grandma</button>
+            <button type="button" id="slip-open" class="btn" title="A small window that stays on top of other programs" data-i18n-title="slip.title" data-i18n="slip.label">Small reader</button>
+          </div>
         </div>
       </div>
-      <button type="button" id="reading-mode" aria-pressed="false">Läsläge</button>
-      <button type="button" id="slip-open">Liten</button>
     </footer>
   </div>
 
-  <form id="sheet" class="sheet" hidden>
-    <div class="sheet-card" role="dialog" aria-modal="true" aria-label="Lägg in text">
-      <div class="sheet-head">
-        <h2>Lägg in text</h2>
-        <button type="button" id="close-sheet" class="text">Stäng</button>
+  <aside id="mormor-desk" class="mormor-desk" hidden aria-label="Grandma is reading" data-i18n-aria-label="desk.label">
+    <p id="you-bubble" class="you-bubble" hidden></p>
+    <div id="mormor-say" class="mormor-say" data-mood="idle">
+      <div class="loan-card tail-down">
+        <p id="mormor-who" class="who"></p>
+        <p id="mormor-line" class="line" tabindex="0" aria-label="What Grandma is saying right now" data-i18n-aria-label="desk.line"></p>
+        <span id="mormor-stamp" class="stamp" aria-hidden="true"></span>
       </div>
-      <label for="title">Titel, valfri</label>
-      <input id="title" maxlength="160" />
-      <label for="paste">Text</label>
-      <textarea id="paste" rows="12"></textarea>
-      <p id="sheet-error" class="sheet-error" hidden>Klistra in ett kapitel eller en hel text.</p>
-      <button type="submit">Öppna boken</button>
+      <span class="mormor-fig"></span>
+    </div>
+  </aside>
+
+  <form id="sheet" class="sheet" hidden novalidate>
+    <div class="sheet-card card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="panel-head">
+        <h2 id="sheet-title" data-i18n="shelf.add_text">Add text</h2>
+        <button type="button" id="close-sheet" class="btn-card quiet" data-i18n="common.close">Close</button>
+      </div>
+      <label for="title"><span data-i18n="sheet.title_label">Title</span> <span class="hint" data-i18n="common.optional">optional</span></label>
+      <input id="title" maxlength="160" autocomplete="off" />
+      <label for="paste" data-i18n="common.text">Text</label>
+      <textarea id="paste" rows="12" aria-describedby="sheet-error"></textarea>
+      <p id="sheet-error" class="sheet-error" role="alert" hidden data-i18n="sheet.error">Paste in a chapter or a whole text.</p>
+      <div class="sheet-actions">
+        <button type="submit" class="btn-card primary" data-i18n="sheet.open">Open the book</button>
+      </div>
     </div>
   </form>
 
-  <div id="drop" class="drop" hidden>Släpp filen. Skald gör en bok av den.</div>
-  <div id="mark-menu" class="mark-menu" hidden>
-    <button type="button" data-mark="note">Note</button>
-    <button type="button" data-mark="highlight">Markering</button>
-    <button type="button" data-mark="ai">AI</button>
-    <input id="mark-comment" maxlength="500" placeholder="Kommentar" hidden />
+  <dialog id="dialog" class="dialog card" aria-labelledby="dialog-title">
+    <form id="dialog-form" method="dialog">
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-text"></p>
+      <label id="dialog-label" for="dialog-input" hidden></label>
+      <input id="dialog-input" maxlength="40" autocomplete="off" hidden />
+      <div class="dialog-actions">
+        <button type="button" id="dialog-cancel" class="btn-card quiet" data-i18n="common.cancel">Cancel</button>
+        <button type="submit" id="dialog-ok" class="btn-card primary" data-i18n="common.ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="drop" class="drop" hidden><p data-i18n="drop.text">Drop the file. Grandma will make a book of it.</p></div>
+
+  <div id="mark-menu" class="mark-menu card" hidden role="group" aria-label="Selected text" data-i18n-aria-label="mark.menu">
+    <button type="button" class="btn-card" data-mark="note" data-i18n="common.note">Note</button>
+    <button type="button" class="btn-card" data-mark="highlight" data-i18n="common.highlight">Highlight</button>
+    <button type="button" class="btn-card" data-mark="ai" data-i18n="common.ai">AI</button>
+    <input id="mark-comment" maxlength="500" placeholder="Comment" data-i18n-placeholder="common.comment" aria-label="Comment" data-i18n-aria-label="common.comment" hidden />
   </div>
-  <aside id="copilot" class="copilot" hidden aria-label="Copilot">
-    <div class="copilot-head">
-      <p class="chrome">Copilot</p>
-      <button type="button" id="copilot-close" class="text">Stäng</button>
+
+  <aside id="copilot" class="copilot card" hidden aria-label="Ask AI about the selection" data-i18n-aria-label="ai.panel">
+    <div class="panel-head">
+      <h2 data-i18n="ai.title">Ask AI</h2>
+      <button type="button" id="copilot-close" class="btn-card quiet" data-i18n="common.close">Close</button>
     </div>
     <p id="copilot-quote" class="copilot-quote"></p>
-    <div id="copilot-log" class="copilot-log"></div>
+    <div id="copilot-log" class="copilot-log" aria-live="polite"></div>
     <div class="copilot-tasks">
-      <button type="button" data-ai="rewrite">Skriv om</button>
-      <button type="button" data-ai="search">Sök på nätet</button>
-      <button type="button" data-ai="table">Tabell</button>
+      <button type="button" class="btn-card" data-ai="question" data-i18n="common.ask">Ask</button>
+      <button type="button" class="btn-card" data-ai="search" data-i18n="ai.search">Search the web</button>
+      <button type="button" class="btn-card" data-ai="rewrite" data-i18n="ai.simplify">Simplify</button>
     </div>
     <form id="copilot-form">
-      <input id="copilot-prompt" maxlength="500" placeholder="Skriv till din AI" />
-      <button type="submit">Skicka</button>
+      <input id="copilot-prompt" maxlength="500" placeholder="Type a question" data-i18n-placeholder="ai.placeholder" aria-label="Question" data-i18n-aria-label="ai.question_label" />
+      <button type="submit" class="btn-card primary" data-i18n="ai.send">Send</button>
     </form>
   </aside>
-  <p id="status" class="status" role="status"></p>
-  <button type="button" id="read-menu" class="read-menu" aria-expanded="false" aria-controls="read-drawer">Meny</button>
-  <aside id="read-drawer" class="read-drawer" hidden aria-label="Index och sidor">
-    <div class="read-drawer-tabs" role="tablist">
-      <button type="button" id="drawer-index" aria-pressed="true">Index</button>
-      <button type="button" id="drawer-pages" aria-pressed="false">Sidor</button>
+
+  <p id="status" class="sr-only" role="status" aria-live="polite"></p>
+  <div id="toast" class="mormor-say toast" data-mood="idle" hidden aria-hidden="true">
+    <span class="mormor-fig"></span>
+    <div class="loan-card tail-left"><p id="toast-line" class="line"></p></div>
+  </div>
+
+  <aside id="read-drawer" class="read-drawer" hidden aria-label="Index and pages" data-i18n-aria-label="drawer.label">
+    <div class="read-drawer-tabs segmented" role="group" aria-label="Show" data-i18n-aria-label="drawer.show">
+      <button type="button" id="drawer-index" aria-pressed="true" data-i18n="common.index">Index</button>
+      <button type="button" id="drawer-pages" aria-pressed="false" data-i18n="common.pages">Pages</button>
     </div>
     <ol id="drawer-index-list"></ol>
     <div id="drawer-page-list" class="drawer-pages" hidden></div>
   </aside>
-  <button type="button" id="open-settings" class="open-settings" aria-expanded="false" aria-controls="gear">Inställningar</button>
-  <aside id="gear" class="gear" hidden aria-label="Inställningar">
-    <div class="gear-head">
-      <h2>Inställningar</h2>
-      <button type="button" id="close-settings" class="text">Stäng</button>
+
+  <aside id="gear" class="gear card" hidden aria-labelledby="gear-title">
+    <div class="panel-head">
+      <h2 id="gear-title" data-i18n="top.settings">Settings</h2>
+      <button type="button" id="close-settings" class="btn-card quiet" data-i18n="common.close">Close</button>
     </div>
-    <p class="chrome">Bakgrund</p>
-    <button type="button" id="image-pick">Välj bild</button>
-    <button type="button" id="backdrop-pick">Välj video</button>
-    <button type="button" id="backdrop-clear" hidden>Återställ rummet</button>
-    <input id="image-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" hidden />
-    <input id="backdrop-file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.mkv" hidden />
-    <p class="chrome">PDF</p>
-    <label class="check"><input id="pdf-chrome" type="checkbox" checked /> Öppna en pdf som den inlämnade filen. Boken går att välja sen.</label>
-    <p class="chrome">Modell</p>
-    <form id="settings">
-      <p class="order">Uppgift: berättarröst. Den förstår texten och sätter tonen.</p>
-      <label for="mind">Modell</label>
-      <select id="mind">
-        <option value="ollama">Ollama på den här datorn</option>
-        <option value="grok">Grok</option>
-        <option value="flash">Flash</option>
-        <option value="opus">Opus</option>
-        <option value="own">Egen</option>
-      </select>
-      <div id="mind-key-row">
-        <label for="mind-key">Nyckel</label>
-        <input id="mind-key" type="password" autocomplete="off" spellcheck="false" />
-        <button type="button" id="save-mind">Spara nyckeln lokalt</button>
-        <p id="mind-key-note" class="chrome order"></p>
-      </div>
-      <div id="mind-own">
-        <label for="mind-base" class="own-only">Adress till den egna modellen</label>
-        <input id="mind-base" class="own-only" placeholder="https://" />
-        <label for="mind-model">Eget modellnamn</label>
-        <input id="mind-model" placeholder="till exempel grok-4" />
-      </div>
-      <label class="check"><input id="use-ai" type="checkbox" /> Låt nyckeln förstå texten</label>
-      <label class="check"><input id="improvise" type="checkbox" checked /> Berättaren får improvisera ett svar som passar avsnittet</label>
-      <label class="check"><input id="rewrite" type="checkbox" /> Skriv om texten. Av som standard, så en pdf visas som den är</label>
-      <div id="ollama-row">
-        <label for="ollama">Ollama på den här datorn</label>
-        <input id="ollama" name="ollama" value="http://127.0.0.1:11434" />
-        <label for="model">Ollama-modell</label>
-        <input id="model" name="model" placeholder="till exempel llama3.2" />
-      </div>
-      <p class="chrome">Röst</p>
-      <label for="narrator-voice">Berättarröst</label>
-      <select id="narrator-voice"><option value="">Standard</option></select>
-      <p class="order">Röster. Standard är de som redan finns, och du kan välja bort.</p>
-      <div id="voice-pool"></div>
-      <button type="submit">Spara</button>
-    </form>
-    <p class="chrome">Rollerna i boken</p>
-    <ul id="people"></ul>
-    <p id="voice-note" class="chrome order">Soniox om den svarar, annars Piper på bokens språk, annars Windows.</p>
-    <button type="button" id="fetch-voices">Hämta reservröster</button>
-    <label for="soniox-key">Soniox-nyckel</label>
-    <input id="soniox-key" type="password" autocomplete="off" spellcheck="false" />
-    <button type="button" id="save-soniox">Spara nyckeln lokalt</button>
-    <button type="button" id="soniox-voices">Hämta Soniox-röster</button>
-    <p class="chrome">Egen röst</p>
-    <p class="order">En kort inspelning av din egen röst, eller en röst du har lov att använda. En länk tas inte emot.</p>
-    <label for="clone-name">Namn på rösten</label>
-    <input id="clone-name" maxlength="80" />
-    <label for="clone-file">Ljud eller video</label>
-    <input id="clone-file" type="file" accept="audio/*,video/*,.wav,.mp3,.m4a,.flac,.ogg,.mp4,.mov,.webm,.mkv" />
-    <label class="check"><input id="clone-rights" type="checkbox" /> Jag har rätt att klona den här rösten</label>
-    <button type="button" id="clone-voice">Skapa rösten</button>
-    <button type="button" id="again">Analysera igen</button>
+    <div class="gear-body">
+      <section class="gear-group">
+        <h3 data-i18n="lang.label">Language</h3>
+        <label for="lang-pick" class="sr-only" data-i18n="lang.label">Language</label>
+        <select id="lang-pick">
+          <option value="auto" data-i18n="lang.auto">Auto</option>
+          <option value="en" lang="en">English</option>
+          <option value="sv" lang="sv">Svenska</option>
+        </select>
+        <p class="note" data-i18n="lang.note">Auto follows the computer's language: Swedish on a Swedish computer, otherwise English.</p>
+      </section>
+
+      <section class="gear-group">
+        <h3 data-i18n="set.look">Appearance</h3>
+        <p class="note" data-i18n="set.look.note">The picture behind the catalog. The reading room's own bookshelves are used unless you choose one yourself.</p>
+        <div class="row">
+          <button type="button" id="image-pick" class="btn-card" data-i18n="set.pick_image">Choose picture</button>
+          <button type="button" id="backdrop-clear" class="btn-card quiet" hidden data-i18n="set.clear_image">Back to the reading room</button>
+        </div>
+        <input id="image-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" hidden />
+        <label class="check"><input id="pdf-chrome" type="checkbox" checked /> <span data-i18n="set.pdf_chrome">Open a PDF the way the file looks. You can switch to Book afterwards.</span></label>
+      </section>
+
+      <form id="settings" class="gear-group">
+        <h3 data-i18n="set.mind">Understanding the text</h3>
+        <p class="note" data-i18n="set.mind.note">The model reads the text, finds the characters and sets the tone. Without a model, Grandma's Reading Room divides chapters and sentences by itself.</p>
+        <label for="mind" data-i18n="set.model">Model</label>
+        <select id="mind">
+          <option value="ollama" data-i18n="set.ollama_here">Ollama on this computer</option>
+          <option value="grok">Grok</option>
+          <option value="flash">Flash</option>
+          <option value="opus">Opus</option>
+          <option value="own" data-i18n="set.own">Your own</option>
+        </select>
+        <div id="mind-key-row">
+          <label for="mind-key" data-i18n="set.key">Key</label>
+          <input id="mind-key" type="password" autocomplete="off" spellcheck="false" />
+          <button type="button" id="save-mind" class="btn-card" data-i18n="set.save_key">Save the key on this computer</button>
+          <p id="mind-key-note" class="note"></p>
+        </div>
+        <div id="mind-own">
+          <label for="mind-base" class="own-only" data-i18n="set.own_base">Address of your own model</label>
+          <input id="mind-base" class="own-only" placeholder="https://" />
+          <label for="mind-model" data-i18n="set.own_model">Your own model name</label>
+          <input id="mind-model" placeholder="for example grok-4" data-i18n-placeholder="set.own_model.hint" />
+        </div>
+        <div id="ollama-row">
+          <label for="ollama" data-i18n="set.ollama_base">Ollama address</label>
+          <input id="ollama" name="ollama" value="http://127.0.0.1:11434" />
+          <label for="model" data-i18n="set.ollama_model">Ollama model</label>
+          <input id="model" name="model" placeholder="for example llama3.2" data-i18n-placeholder="set.ollama_model.hint" />
+        </div>
+        <label class="check"><input id="use-ai" type="checkbox" /> <span data-i18n="set.use_ai">Let the model give the narrator feeling. The words are not changed.</span></label>
+        <label class="check"><input id="improvise" type="checkbox" checked /> <span data-i18n="set.improvise">The narrator may improvise an answer that suits the section.</span></label>
+        <label class="check"><input id="rewrite" type="checkbox" /> <span data-i18n="set.rewrite">Rewrite the text as lines of dialogue. Off to begin with, so a PDF is read as it is written.</span></label>
+        <label class="check"><input id="talk-mode" type="checkbox" /> <span data-i18n="set.talk">Talk mode. Say pause, start, rewind, restart the paragraph, restart the page, highlight, idea or task.</span></label>
+
+        <h3 data-i18n="set.voices">Voices</h3>
+        <label for="narrator-voice" data-i18n="set.narrator_voice">Narrator voice</label>
+        <select id="narrator-voice"><option value="" data-i18n="common.default">Default</option></select>
+        <p class="note" id="voice-pool-note" data-i18n="set.pool.note">Voices that may be used. All of them are included to begin with.</p>
+        <div id="voice-pool" role="group" aria-labelledby="voice-pool-note"></div>
+        <div class="row end">
+          <button type="submit" class="btn-card primary" data-i18n="common.save">Save</button>
+        </div>
+      </form>
+
+      <section class="gear-group">
+        <h3 data-i18n="set.cast">Characters in the book</h3>
+        <p id="people-empty" class="note" data-i18n="set.cast.empty">Open a book, and each character can have a voice of their own.</p>
+        <ul id="people"></ul>
+        <button type="button" id="again" class="btn-card" data-i18n="set.again">Analyze the book again</button>
+      </section>
+
+      <section class="gear-group">
+        <h3 data-i18n="set.more_voices">More voices</h3>
+        <p id="voice-note" class="note">Soniox if it answers, otherwise Piper in the book's language, otherwise Windows.</p>
+        <button type="button" id="fetch-voices" class="btn-card" data-i18n="set.fetch_voices">Download backup voices</button>
+        <label for="soniox-key" data-i18n="set.soniox_key">Soniox key</label>
+        <input id="soniox-key" type="password" autocomplete="off" spellcheck="false" />
+        <div class="row">
+          <button type="button" id="save-soniox" class="btn-card" data-i18n="set.save_key">Save the key on this computer</button>
+          <button type="button" id="soniox-voices" class="btn-card" data-i18n="set.soniox_voices">Fetch Soniox voices</button>
+        </div>
+      </section>
+
+      <section class="gear-group">
+        <h3 data-i18n="set.own_voice">Own voice</h3>
+        <p class="note" data-i18n="set.own_voice.note">A short recording of your own voice, or of a voice you have permission to use. A link is not accepted.</p>
+        <label for="clone-name" data-i18n="set.clone_name">Name of the voice</label>
+        <input id="clone-name" maxlength="80" />
+        <label for="clone-file" data-i18n="set.clone_file">Sound or video</label>
+        <input id="clone-file" type="file" accept="audio/*,video/*,.wav,.mp3,.m4a,.flac,.ogg,.mp4,.mov,.webm,.mkv" />
+        <label class="check"><input id="clone-rights" type="checkbox" /> <span data-i18n="set.clone_rights">I have the right to clone this voice.</span></label>
+        <button type="button" id="clone-voice" class="btn-card" data-i18n="set.clone_make">Create the voice</button>
+      </section>
+    </div>
   </aside>
-  <div class="voice-gain">
-    <span id="voice-gain-label">85</span>
-    <div class="voice-gain-track">
-      <input id="voice-gain" type="range" min="0" max="100" step="1" value="85" aria-label="Volym för berättarrösten" />
-    </div>
+
+  <div class="voice-gain" role="group" aria-label="Volume" data-i18n-aria-label="gain.label">
+    <span id="voice-gain-label" aria-hidden="true">85</span>
+    <input id="voice-gain" type="range" min="0" max="100" step="1" value="85" aria-label="Volume of the narrator&#x27;s voice" data-i18n-aria-label="gain.narrator" />
   </div>
+  <script src="i18n.js"></script>
+  <script src="mormor.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,10 +1,10 @@
 {
   "skald": {
-    "command": "C:\\sökväg\\till\\hoglisaren\\.venv\\Scripts\\python.exe",
+    "command": "C:\\path\\to\\grandmas-reading-room\\.venv\\Scripts\\python.exe",
     "args": ["-m", "skald.mcp_server"],
-    "cwd": "C:\\sökväg\\till\\hoglisaren",
+    "cwd": "C:\\path\\to\\grandmas-reading-room",
     "env": {
-      "PYTHONPATH": "C:\\sökväg\\till\\hoglisaren\\src"
+      "PYTHONPATH": "C:\\path\\to\\grandmas-reading-room\\src"
     }
   }
 }

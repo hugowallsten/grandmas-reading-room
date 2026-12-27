@@ -1,13 +1,13 @@
 {
-  "name": "Högläsaren",
-  "short_name": "Högläsaren",
+  "name": "Grandma's Reading Room",
+  "short_name": "Reading Room",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
-  "lang": "sv",
+  "background_color": "#1c120c",
+  "theme_color": "#5e3f86",
+  "lang": "en",
   "icons": [
-    { "src": "/icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }
+    { "src": "/icon.png", "sizes": "256x256", "type": "image/png", "purpose": "any" }
   ]
 }
