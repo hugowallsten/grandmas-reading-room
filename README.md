@@ -67,7 +67,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
 The first run takes a while. The script does four things:
 
 1. Creates a Python environment in `.venv`.
-2. Installs the reading, the PDF support, the Piper voices and the listening for film and sound.
+2. Installs the reading, the PDF support and the listening for film and sound, and downloads Piper, the separate program that speaks the voices. Two voices, Nst (Swedish) and Alba (English), are already included.
 3. Installs the window (`desktop\node_modules`).
 4. Opens Grandma's Reading Room in full screen.
 
@@ -79,8 +79,9 @@ If you would rather do the steps yourself:
 
 ```powershell
 py -3 -m venv .venv
-.\.venv\Scripts\python -m pip install -e ".[voices,hearing]"
-.\.venv\Scripts\python -m skald.cli download-voices
+.\.venv\Scripts\python -m pip install -e ".[hearing]"
+py -3 -m venv .piper
+.\.piper\Scripts\python -m pip install "piper-tts[http]"
 cd desktop
 npm install
 npm start
@@ -200,7 +201,7 @@ The app opens no port on your network. Nothing on your phone or another computer
 
 ## Voices
 
-Swedish books get three Piper voices, downloaded to the library's folder (see below):
+Swedish books use these Piper voices. Nst is included, the other two you download:
 
 | Voice | Part | License according to the model card |
 | --- | --- | --- |
@@ -210,7 +211,7 @@ Swedish books get three Piper voices, downloaded to the library's folder (see be
 
 English books, and the backup when a Swedish voice is missing: Lessac (en-US), Ryan (en-US), Alba (en-GB). Ryan may not be used commercially.
 
-The voices are not part of this folder. They are downloaded from Hugging Face to your computer. Sources, authorship and terms for each voice are in [THIRD-PARTY.md](THIRD-PARTY.md). Read it before you distribute anything recorded with the voices.
+**Nst and Alba come with the app** ([credits](voices/README.md)). The other voices are downloaded from Hugging Face when you press **Download backup voices** in the settings. Sources and terms for each voice are in [THIRD-PARTY.md](THIRD-PARTY.md). Read it before you distribute anything recorded with them.
 
 Download them again with:
 
@@ -225,7 +226,7 @@ Soniox is optional. Put the key in the settings, or in the environment variable 
 ### Get and download voices
 
 - [Listen to Piper voices](https://rhasspy.github.io/piper-samples/)
-- [Piper voice files](https://huggingface.co/rhasspy/piper-voices). The app downloads its own six voices with **Download backup voices** in the settings. Other files from this page do not show up in the app.
+- [Piper voice files](https://huggingface.co/rhasspy/piper-voices). The app has six voices: two included, four more with **Download backup voices** in the settings. Other files from this page do not show up in the app.
 - [Add voices to Windows](https://support.microsoft.com/en-us/accessibility/windows/narrator/appendix-a-supported-languages-and-voices). The app lists the voices Windows offers to desktop programs.
 - [Soniox](https://soniox.com), an optional paid service
 
@@ -325,8 +326,8 @@ Keys, books and voice files belong in `.skald`, not in this clone. Leave them th
 
 ## License
 
-Grandma's Reading Room is free software under the GNU Affero General Public License, version 3 (AGPL-3.0-only). The full text is in [LICENSE](LICENSE). You may use, change and distribute the program, as long as you pass the source code on under the same license. That also applies if you let others use a changed version over a network.
+Grandma's Reading Room is free software under the [MIT License](LICENSE). Piper, which speaks the voices, is a separate program under GPL-3.0 that you download. The voices have their own licenses.
 
 The program comes with no warranty.
 
-The packages the program builds on, the voices that are downloaded, and the figure Grandma have their own licenses and authors. Grandma is a recolored adaptation of the mascot Messy (MIT). It is all in [THIRD-PARTY.md](THIRD-PARTY.md).
+The packages the program builds on, the voices, and the figure Grandma have their own licenses and authors. Grandma is a recolored adaptation of the mascot Messy (MIT). It is all in [THIRD-PARTY.md](THIRD-PARTY.md).

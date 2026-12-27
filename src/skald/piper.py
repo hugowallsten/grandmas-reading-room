@@ -1,10 +1,21 @@
-"""Svenska berättarröster från Piper. Filerna hämtas till den här datorn."""
+"""Berättarröster från Piper.
+
+Piper (GPL-3.0) is not part of this program and is never imported. It is installed by the user in its own
+environment and runs as a separate program; we talk to its local web server on 127.0.0.1. The voices Nst
+and Alba come with the app (folder "voices"); the others are downloaded on request.
+"""
 
 from __future__ import annotations
 
 import array
+import atexit
 import json
+import os
+import socket
+import subprocess
 import sys
+import threading
+import time
 import urllib.error
 import urllib.request
 import wave
@@ -68,7 +79,7 @@ CATALOG = (
         "tag": "en_backup",
         "gender": "Female",
         "culture": "en-US",
-        "license": "",
+        "license": "Blizzard 2013",
         "onnx": _LESSAC_ONNX,
         "config": _LESSAC_JSON,
     },
@@ -78,7 +89,7 @@ CATALOG = (
         "tag": "en_backup",
         "gender": "Male",
         "culture": "en-US",
-        "license": "",
+        "license": "CC BY-NC-SA 4.0",
         "onnx": _RYAN_ONNX,
         "config": _RYAN_JSON,
     },
@@ -88,13 +99,16 @@ CATALOG = (
         "tag": "en_backup",
         "gender": "Female",
         "culture": "en-GB",
-        "license": "",
+        "license": "CC BY 4.0",
         "onnx": _ALBA_ONNX,
         "config": _ALBA_JSON,
     },
 )
 _BY_ID = {item["id"]: item for item in CATALOG}
-_loaded: dict[str, object] = {}
+_ROOT = Path(__file__).resolve().parents[2]
+BUNDLED = _ROOT / "voices"
+_lock = threading.Lock()
+_server: dict[str, object] = {}
 
 
 def voice_name(voice_id: str) -> str:
@@ -122,8 +136,10 @@ def voices_dir() -> Path:
 
 
 def _paths(item: dict) -> tuple[Path, Path]:
-    folder = voices_dir()
-    return folder / f"{item['id']}.onnx", folder / f"{item['id']}.onnx.json"
+    """The voice files: the copy that came with the app if there is one, else the user's voice folder."""
+    name = f"{item['id']}.onnx"
+    folder = BUNDLED if (BUNDLED / name).is_file() else voices_dir()
+    return folder / name, folder / f"{name}.json"
 
 
 def downloaded(item: dict) -> bool:
@@ -146,12 +162,24 @@ def as_voices() -> list[dict]:
     return rows
 
 
+def _candidates() -> list[Path]:
+    exe = Path("Scripts/python.exe") if sys.platform == "win32" else Path("bin/python")
+    named = os.environ.get("SKALD_PIPER_PYTHON")
+    return ([Path(named)] if named else []) + [_ROOT / ".piper" / exe, ensure_home() / "piper" / exe]
+
+
+def piper_python() -> Path | None:
+    """The Python of the separate Piper installation, if it has Piper and its web server."""
+    for python in _candidates():
+        env = python.parent.parent
+        found = list(env.glob("Lib/site-packages/piper*/http_server.py")) + list(env.glob("lib/python*/site-packages/piper*/http_server.py"))
+        if python.is_file() and found and (list(env.glob("Lib/site-packages/flask")) + list(env.glob("lib/python*/site-packages/flask"))):
+            return python
+    return None
+
+
 def piper_installed() -> bool:
-    try:
-        import piper  # noqa: F401
-    except ImportError:
-        return False
-    return True
+    return piper_python() is not None
 
 
 def _fetch(url: str, dest: Path) -> None:
@@ -233,43 +261,92 @@ def delivery(rate: int, emotion: str, tempo: float = 1.0) -> dict:
     return {"length_scale": length, "noise_scale": noise, "noise_w": noise_w}
 
 
-def _load(item: dict):
-    if not piper_installed():
+def _end_with_us(process: subprocess.Popen) -> None:
+    """Windows: put Piper in a job that Windows closes when this program ends, however it ends."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    class Basic(ctypes.Structure):
+        _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                    ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                    ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                    ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD), ("SchedulingClass", wintypes.DWORD)]
+
+    class Extended(ctypes.Structure):
+        _fields_ = [("Basic", Basic), ("Io", ctypes.c_uint64 * 6), ("ProcessMemoryLimit", ctypes.c_size_t),
+                    ("JobMemoryLimit", ctypes.c_size_t), ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                    ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateJobObjectW.restype = wintypes.HANDLE
+    kernel.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    kernel.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    job = kernel.CreateJobObjectW(None, None)
+    info = Extended()
+    info.Basic.LimitFlags = 0x2000  # kill on job close
+    if job and kernel.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)):
+        kernel.AssignProcessToJobObject(job, int(process._handle))
+        _server["job"] = job  # the handle must stay open as long as we run
+
+
+def stop_server() -> None:
+    process = _server.pop("process", None)
+    if process is not None and process.poll() is None:
+        process.terminate()
+
+
+atexit.register(stop_server)
+
+
+def _server_url(model: Path) -> str:
+    """Starts Piper's web server once, on a free port that only this computer can reach."""
+    process = _server.get("process")
+    if process is not None and process.poll() is None:
+        return str(_server["url"])
+    python = piper_python()
+    if python is None:
         raise SkaldError(t("piper.missing"))
-    cached = _loaded.get(item["id"])
-    if cached is not None:
-        return cached
-    from piper import PiperVoice
-
-    onnx, _config = _paths(item)
-    model = PiperVoice.load(str(onnx))
-    _loaded[item["id"]] = model
-    return model
-
-
-def _synthesize_into(model: object, text: str, wav_path: Path, shaped: dict) -> None:
-    length = shaped["length_scale"]
-    noise = shaped["noise_scale"]
-    noise_w = shaped["noise_w"]
-    with wave.open(str(wav_path), "wb") as handle:
-        if hasattr(model, "synthesize_wav"):
-            try:
-                from piper.config import SynthesisConfig
-
-                config = SynthesisConfig(
-                    length_scale=length,
-                    noise_scale=noise,
-                    noise_w_scale=noise_w,
-                )
-                model.synthesize_wav(text, handle, syn_config=config)
-                return
-            except (TypeError, ImportError):
-                pass
-        synthesize = getattr(model, "synthesize")
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    process = subprocess.Popen(
+        [str(python), "-m", "piper.http_server", "--host", "127.0.0.1", "--port", str(port),
+         "-m", str(model), "--data-dir", str(BUNDLED), "--data-dir", str(voices_dir())],
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        cwd=str(voices_dir()), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    _end_with_us(process)
+    url = f"http://127.0.0.1:{port}"
+    _server.update(process=process, url=url)
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline and process.poll() is None:
         try:
-            synthesize(text, handle, length_scale=length, noise_scale=noise, noise_w=noise_w)
-        except TypeError:
-            synthesize(text, handle)
+            with _local.open(url + "/health", timeout=2):
+                return url
+        except OSError:
+            time.sleep(0.2)
+    stop_server()
+    raise SkaldError(t("piper.read_failed", detail="Piper did not start"))
+
+
+_local = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never send text to a proxy
+
+
+def _synthesize_into(item: dict, text: str, wav_path: Path, shaped: dict) -> None:
+    with _lock:
+        url = _server_url(_paths(item)[0])
+    body = json.dumps({
+        "text": text,
+        "voice": item["id"],
+        "length_scale": shaped["length_scale"],
+        "noise_scale": shaped["noise_scale"],
+        "noise_w_scale": shaped["noise_w"],
+    }).encode("utf-8")
+    request = urllib.request.Request(url + "/synthesize", data=body, headers={"Content-Type": "application/json"})
+    with _local.open(request, timeout=120) as response:
+        wav_path.write_bytes(response.read())
 
 
 def scale_wav(wav_path: Path, volume: int) -> None:
@@ -296,10 +373,11 @@ def synthesize(text: str, name: str, rate: int, volume: int, emotion: str, tempo
     if not downloaded(item):
         download([item["id"]])
     shaped = delivery(rate, emotion, tempo)
-    model = _load(item)
+    if not piper_installed():
+        raise SkaldError(t("piper.missing"))
     wav_path = clip_path()
     try:
-        _synthesize_into(model, text, wav_path, shaped)
+        _synthesize_into(item, text, wav_path, shaped)
     except SkaldError:
         raise
     except Exception as exc:

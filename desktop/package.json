@@ -4,7 +4,7 @@
   "private": true,
   "description": "Grandma's Reading Room: offline text-to-speech read-aloud app for Windows (Electron window for the Python engine Skald).",
   "keywords": ["text-to-speech", "tts", "read-aloud", "audiobook", "pdf-reader", "epub-reader", "offline", "accessibility"],
-  "license": "AGPL-3.0-only",
+  "license": "MIT",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron ."

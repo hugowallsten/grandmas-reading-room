@@ -52,16 +52,22 @@ if ($node -lt [version]"22.12.0") {
   throw (Say "Node $node is too old. Install Node.js 22 or newer from nodejs.org." "Node $node är för gammal. Installera Node.js 22 eller nyare från nodejs.org.")
 }
 
-Write-Host (Say "Checking reading, voices and listening..." "Kontrollerar läsning, röster och avlyssning...")
-& $python -m pip install --disable-pip-version-check -q -e ".[voices,hearing]"
+Write-Host (Say "Checking reading and listening..." "Kontrollerar läsning och avlyssning...")
+& $python -m pip install --disable-pip-version-check -q -e ".[hearing]"
 if ($LASTEXITCODE -ne 0) {
-  Write-Warning (Say "The extra voices or listening could not be installed. Continuing with the Windows voices." "Extrarösterna eller avlyssningen gick inte att installera. Fortsätter med Windows röster.")
+  Write-Warning (Say "Listening could not be installed. Continuing without it." "Avlyssningen gick inte att installera. Fortsätter utan den.")
   & $python -m pip install --disable-pip-version-check -q -e .
   Check "Installation failed. Check the internet connection and try again." "Installationen misslyckades. Kontrollera internet och försök igen."
 }
-& $python -m skald.cli download-voices
-if ($LASTEXITCODE -ne 0) {
-  Write-Warning (Say "The voices could not be downloaded now. They can be fetched later inside the app." "Rösterna gick inte att hämta nu. De kan hämtas senare inne i appen.")
+# Piper (GPL-3.0) is a separate program. It gets its own folder and is not part of this app.
+$piper = Join-Path $root ".piper\Scripts\python.exe"
+if (-not (Test-Path (Join-Path $root ".piper\Lib\site-packages\flask"))) {
+  Write-Host (Say "Downloading Piper, the program that speaks the voices..." "Hämtar Piper, programmet som läser med rösterna...")
+  & $python -m venv --clear .piper
+  if (Test-Path $piper) { & $piper -m pip install --disable-pip-version-check -q "piper-tts[http]>=1.5" }
+  if ($LASTEXITCODE -ne 0) {
+    Write-Warning (Say "Piper could not be downloaded. Continuing with the Windows voices." "Piper gick inte att hämta. Fortsätter med Windows röster.")
+  }
 }
 
 Set-Location (Join-Path $root "desktop")

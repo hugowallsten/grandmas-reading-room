@@ -67,7 +67,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
 Första gången tar det en stund. Skriptet gör fyra saker:
 
 1. Skapar en Python-miljö i `.venv`.
-2. Installerar läsningen, pdf-stödet, Piper-rösterna och avlyssningen av film och ljud.
+2. Installerar läsningen, pdf-stödet och avlyssningen av film och ljud, och hämtar Piper, det separata programmet som läser med rösterna. Två röster, Nst (svenska) och Alba (engelska), följer redan med.
 3. Installerar fönstret (`desktop\node_modules`).
 4. Öppnar Mormors Läsesal i helskärm.
 
@@ -77,8 +77,9 @@ Vill du göra stegen själv:
 
 ```powershell
 py -3 -m venv .venv
-.\.venv\Scripts\python -m pip install -e ".[voices,hearing]"
-.\.venv\Scripts\python -m skald.cli download-voices
+.\.venv\Scripts\python -m pip install -e ".[hearing]"
+py -3 -m venv .piper
+.\.piper\Scripts\python -m pip install "piper-tts[http]"
 cd desktop
 npm install
 npm start
@@ -200,7 +201,7 @@ Appen öppnar ingen port mot ditt nätverk. Varken telefonen eller en annan dato
 
 ## Röster
 
-Svenska böcker får tre Piper-röster, hämtade till hemmet (se nedan):
+Svenska böcker använder de här Piper-rösterna. Nst följer med, de andra två hämtar du:
 
 | Röst | Roll | Licens enligt modellkortet |
 | --- | --- | --- |
@@ -210,7 +211,7 @@ Svenska böcker får tre Piper-röster, hämtade till hemmet (se nedan):
 
 Engelska, och reserven när en svensk röst saknas: Lessac (en-US), Ryan (en-US), Alba (en-GB). Ryan får inte användas kommersiellt.
 
-Rösterna ingår inte i den här mappen. De hämtas från Hugging Face till din dator. Källor, upphov och villkor för varje röst står i [THIRD-PARTY.md](THIRD-PARTY.md). Läs den innan du sprider något som är inspelat med rösterna.
+**Nst och Alba följer med appen** ([källor](voices/README.md)). De andra rösterna hämtas från Hugging Face när du trycker **Hämta reservröster** i inställningarna. Källor och villkor för varje röst står i [THIRD-PARTY.md](THIRD-PARTY.md). Läs den innan du sprider något som är inspelat med dem.
 
 Hämta dem igen med:
 
@@ -225,7 +226,7 @@ Soniox är valfritt. Lägg nyckeln i inställningarna, eller i miljövariabeln `
 ### Hämta och ladda ner röster
 
 - [Lyssna på Piper-röster](https://rhasspy.github.io/piper-samples/)
-- [Piper-röstfiler](https://huggingface.co/rhasspy/piper-voices). Appen laddar själv ner sina sex röster med **Hämta reservröster** i inställningarna. Andra filer från sidan syns inte i appen.
+- [Piper-röstfiler](https://huggingface.co/rhasspy/piper-voices). Appen har sex röster: två följer med, fyra till hämtas med **Hämta reservröster** i inställningarna. Andra filer från sidan syns inte i appen.
 - [Lägg till röster i Windows](https://support.microsoft.com/en-us/accessibility/windows/narrator/appendix-a-supported-languages-and-voices). Appen visar de röster Windows erbjuder till skrivbordsprogram.
 - [Soniox](https://soniox.com), en valfri betaltjänst
 
@@ -325,8 +326,8 @@ Nycklar, böcker och röstfiler hör hemma i `.skald`, inte i den här klonen. L
 
 ## Licens
 
-Mormors Läsesal är fri programvara under GNU Affero General Public License, version 3 (AGPL-3.0-only). Hela texten står i [LICENSE](LICENSE). Du får använda, ändra och sprida programmet, så länge du lämnar källkoden vidare under samma licens. Det gäller också om du låter andra använda en ändrad version över ett nätverk.
+Mormors Läsesal är fri programvara under [MIT-licensen](LICENSE). Piper, som läser med rösterna, är ett separat program under GPL-3.0 som du hämtar. Rösterna har egna licenser.
 
 Programmet kommer utan garanti.
 
-Paketen programmet bygger på, rösterna som hämtas, och figuren Mormor har egna licenser och upphov. Mormor är en omfärgad bearbetning av maskoten Messy (MIT). Allt står i [THIRD-PARTY.md](THIRD-PARTY.md).
+Paketen programmet bygger på, rösterna, och figuren Mormor har egna licenser och upphov. Mormor är en omfärgad bearbetning av maskoten Messy (MIT). Allt står i [THIRD-PARTY.md](THIRD-PARTY.md).

@@ -1,3 +1,4 @@
+from pathlib import Path
 import hashlib
 import sqlite3
 import struct
@@ -6,6 +7,7 @@ import zlib
 
 import pytest
 
+from pdfmake import make_pdf
 from skald.library import get_original, import_file, prepare_chapter
 from skald.original import (
     anchor,
@@ -189,15 +191,8 @@ def test_segments_carry_paragraph_marks(tmp_path):
 
 
 def test_pdf_without_pictures_is_still_shown_page_by_page(tmp_path, skald_home):
-    pymupdf = pytest.importorskip("pymupdf")
     path = tmp_path / "text.pdf"
-    doc = pymupdf.open()
-    for number in (1, 2):
-        page = doc.new_page(width=420, height=595)
-        page.insert_text((48, 72), f"Kapitel {number}", fontsize=18)
-        page.insert_text((48, 110), "Elsa stannade på bryggan och lyssnade på vågorna i natt.", fontsize=11)
-    doc.save(str(path))
-    doc.close()
+    make_pdf(path, [[(48, 72, f"Kapitel {number}", 18), (48, 110, "Elsa stannade på bryggan och lyssnade på vågorna i natt.", 11)] for number in (1, 2)])
     book = import_file(str(path))["book"]
     assert book["original_kind"] == "pages"
     assert (skald_home / book["source_path"]).is_file()
@@ -208,16 +203,10 @@ def test_pdf_without_pictures_is_still_shown_page_by_page(tmp_path, skald_home):
 
 
 def test_a_long_pdf_draws_five_pages_ahead(tmp_path, skald_home):
-    pymupdf = pytest.importorskip("pymupdf")
     from skald.library import ensure_pages
 
     path = tmp_path / "lang.pdf"
-    doc = pymupdf.open()
-    for number in range(1, 9):
-        page = doc.new_page(width=420, height=595)
-        page.insert_text((48, 72), f"Sida {number}", fontsize=18)
-    doc.save(str(path))
-    doc.close()
+    make_pdf(path, [[(48, 72, f"Sida {number}", 18)] for number in range(1, 9)])
     book = import_file(str(path))["book"]
     folder = skald_home / "images" / book["book_id"]
     drawn = sorted(item.name for item in folder.glob("p*.png"))
@@ -229,16 +218,8 @@ def test_a_long_pdf_draws_five_pages_ahead(tmp_path, skald_home):
 
 
 def test_pdf_with_a_picture_becomes_page_images(tmp_path, skald_home):
-    pymupdf = pytest.importorskip("pymupdf")
     path = tmp_path / "bilder.pdf"
-    doc = pymupdf.open()
-    for number in (1, 2):
-        page = doc.new_page(width=420, height=595)
-        page.insert_text((48, 72), f"Kapitel {number}", fontsize=18)
-        page.insert_text((48, 110), "Elsa stannade på bryggan och lyssnade på vågorna i natt.", fontsize=11)
-        page.insert_image(pymupdf.Rect(48, 140, 248, 340), stream=_png())
-    doc.save(str(path))
-    doc.close()
+    make_pdf(path, [[(48, 72, f"Kapitel {number}", 18), (48, 110, "Elsa stannade på bryggan och lyssnade på vågorna i natt.", 11)] for number in (1, 2)], picture=(48, 140, 200, 200, _png()))
     book = import_file(str(path))["book"]
     assert book["original_kind"] == "pages"
     original = get_original(book["book_id"], 1)
@@ -265,3 +246,26 @@ def test_old_database_gets_the_new_columns(skald_home):
         row = db.execute("SELECT source_path, original_kind FROM book").fetchone()
     assert {"source_path", "original_kind", "cover_path"} <= columns
     assert (row["source_path"], row["original_kind"]) == ("", "text")
+
+
+def test_word_boxes_follow_the_text(tmp_path):
+    from skald.original import page_words
+
+    path = tmp_path / "ord.pdf"
+    make_pdf(path, [[(48, 72, "Första raden här", 12), (48, 300, "Andra", 12)]])
+    words = page_words(path)[0]["words"]
+    assert [word["t"] for word in words] == ["Första", "raden", "här", "Andra"]
+    assert abs(words[0]["x"] - 48 / 420) < 0.01
+    assert words[0]["y"] < 72 / 595 < words[0]["y"] + words[0]["h"] * 1.5
+    assert words[0]["x"] + words[0]["w"] < words[1]["x"]
+    assert abs(words[3]["y"] - words[0]["y"] - 228 / 595) < 0.01
+
+
+def test_piper_is_a_separate_program_and_two_voices_come_along():
+    from skald import piper
+
+    source = Path(piper.__file__).read_text(encoding="utf-8")
+    assert "import piper" not in source and "from piper" not in source
+    for name in ("sv_SE-nst-medium", "en_GB-alba-medium"):
+        onnx, config = piper._paths(piper._BY_ID[name])
+        assert onnx.parent == piper.BUNDLED and onnx.stat().st_size > 1_000_000 and config.is_file()

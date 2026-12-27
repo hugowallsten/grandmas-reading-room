@@ -7,6 +7,7 @@ import urllib.request
 
 import pytest
 
+from pdfmake import make_pdf
 from skald import library
 from skald.phone import phone_key, serve
 from skald.settings import load
@@ -99,14 +100,10 @@ def test_settings_saved_by_notepad_are_read(tmp_path, monkeypatch, raw):
 
 
 def test_a_saved_pdf_without_page_images_is_drawn_again(tmp_path, monkeypatch):
-    import pymupdf
-
     monkeypatch.setenv("SKALD_HOME", str(tmp_path))
     (tmp_path / "settings.json").write_text('{"use_ai": false}', encoding="utf-8")
     source = tmp_path / "bok.pdf"
-    pdf = pymupdf.open()
-    pdf.new_page().insert_text((72, 72), TEXT)
-    pdf.save(source)
+    make_pdf(source, [[(72, 72, TEXT, 11)]], width=595, height=842)
     book_id = library.import_file(str(source))["book"]["book_id"]
     with connect() as conn:  # som en bok sparad innan sidbilderna fanns
         conn.execute("DELETE FROM book_image WHERE book_id = ?", (book_id,))

@@ -46,12 +46,14 @@ def _order_key(pair: tuple[int, dict], language: str) -> tuple[int, int, int]:
             return (1, 2, index)
         return (5, 0, index)
     if language.startswith("en"):
-        if culture.startswith("en") and "lessac" in name:
+        if culture.startswith("en") and "alba" in name:
             return (2, 0, index)
-        if culture.startswith("en") and "ryan" in name:
+        if culture.startswith("en") and "lessac" in name:
             return (2, 1, index)
-        if culture.startswith("en"):
+        if culture.startswith("en") and "ryan" in name:
             return (2, 2, index)
+        if culture.startswith("en"):
+            return (2, 3, index)
         return (4, 0, index)
     return (_culture_rank(voice) + 1, 0, index)
 

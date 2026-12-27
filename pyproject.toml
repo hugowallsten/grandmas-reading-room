@@ -8,16 +8,15 @@ version = "0.1.0"
 description = "Grandma's Reading Room: offline text-to-speech read-aloud app for Windows. Reads PDF, EPUB and Word books aloud with local Piper voices."
 keywords = ["text-to-speech", "tts", "read-aloud", "audiobook", "pdf-reader", "epub-reader", "piper", "whisper", "offline", "local-first", "accessibility", "windows", "electron", "swedish", "mcp"]
 readme = "README.md"
-license = "AGPL-3.0-only"
+license = "MIT"
 license-files = ["LICENSE", "THIRD-PARTY.md"]
 requires-python = ">=3.11"
-dependencies = ["pypdf>=5,<7", "pymupdf>=1.24,<2", "segno>=1.6,<2"]
+dependencies = ["pypdf>=5,<7", "pypdfium2>=4.30,<6", "pillow>=10", "segno>=1.6,<2"]
 
 [project.optional-dependencies]
 mcp = ["mcp>=1.2,<2"]
-voices = ["piper-tts>=1.2,<2"]
 hearing = ["faster-whisper>=1.1,<2"]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "reportlab>=4"]
 
 [project.scripts]
 skald = "skald.cli:main"

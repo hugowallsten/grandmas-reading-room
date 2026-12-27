@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import io
 import posixpath
 import re
 import shutil
@@ -10,6 +11,10 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
 
+import pypdfium2 as pdfium
+from PIL import Image
+
+from skald import pdfpages
 from skald.paths import images_dir, sources_dir
 
 MAX_PAGES = 400
@@ -165,14 +170,6 @@ def html_figures(raw: str) -> list[tuple[str, str]]:
     return found
 
 
-def _pixmap():
-    try:
-        import pymupdf
-    except ImportError:
-        return None
-    return pymupdf
-
-
 def _web_ext(name: str, data: bytes) -> str:
     if data.startswith(b"\x89PNG"):
         return ".png"
@@ -191,24 +188,20 @@ def save_figure(data: bytes, name: str, folder: Path, position: int) -> tuple[st
     if not (MIN_FIGURE_BYTES <= len(data) <= MAX_FIGURE_BYTES):
         return None
     ext = _web_ext(name, data)
-    pymupdf = _pixmap()
     width = height = 0
     if ext not in WEB_IMAGES:
-        if pymupdf is None:
-            return None
         try:
-            pix = pymupdf.Pixmap(data)
-            if pix.n - pix.alpha >= 4:
-                pix = pymupdf.Pixmap(pymupdf.csRGB, pix)
-            data = pix.tobytes("png")
-            width, height = pix.width, pix.height
+            with Image.open(io.BytesIO(data)) as picture:
+                out = io.BytesIO()
+                picture.convert("RGBA" if "A" in picture.mode else "RGB").save(out, "PNG")
+                width, height = picture.size
         except Exception:
             return None
-        ext = ".png"
-    elif pymupdf is not None and ext != ".gif":
+        data, ext = out.getvalue(), ".png"
+    elif ext != ".gif":
         try:
-            pix = pymupdf.Pixmap(data)
-            width, height = pix.width, pix.height
+            with Image.open(io.BytesIO(data)) as picture:
+                width, height = picture.size
         except Exception:
             pass
     if width and height and (width < 24 or height < 24):
@@ -222,118 +215,76 @@ def _page_file(book_id: str, number: int) -> Path:
     return images_dir(book_id) / f"p{number:04d}.png"
 
 
-def _draw_page(page, dest: Path, matrix) -> tuple[int, int]:
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    pix = page.get_pixmap(matrix=matrix, alpha=False)
-    pix.save(str(dest))
-    return pix.width, pix.height
-
-
 def pdf_pages(path: Path, book_id: str) -> list[dict]:
     """Sparar måtten för varje sida, men ritar bara de första sidorna."""
-    pymupdf = _pixmap()
-    if pymupdf is None:
-        return []
     try:
-        doc = pymupdf.open(str(path))
-    except Exception:
+        with pdfpages.opened(path) as doc:
+            rows = []
+            for index in range(min(len(doc), MAX_PAGES)):
+                page = doc[index]
+                dest = _page_file(book_id, index + 1)
+                if index < LOOKAHEAD:
+                    width, height = pdfpages.draw(page, dest, PAGE_ZOOM)
+                else:
+                    width, height = pdfpages.size(page, PAGE_ZOOM)
+                try:
+                    text = pdfpages.text(page)
+                except Exception:
+                    text = ""
+                rows.append({
+                    "kind": "page",
+                    "image_path": f"images/{book_id}/{dest.name}",
+                    "anchor_text": re.sub(r"\s+", " ", text).strip()[:600],
+                    "width": width,
+                    "height": height,
+                })
+            return rows
+    except pdfium.PdfiumError:
         return []
-    with doc:
-        if doc.needs_pass and not doc.authenticate(""):
-            return []
-        matrix = pymupdf.Matrix(PAGE_ZOOM, PAGE_ZOOM)
-        rows = []
-        for index, page in enumerate(doc):
-            if index >= MAX_PAGES:
-                break
-            dest = _page_file(book_id, index + 1)
-            if index < LOOKAHEAD:
-                width, height = _draw_page(page, dest, matrix)
-            else:
-                width = max(1, int(round(float(page.rect.width) * PAGE_ZOOM)))
-                height = max(1, int(round(float(page.rect.height) * PAGE_ZOOM)))
-            try:
-                text = page.get_text("text") or ""
-            except Exception:
-                text = ""
-            rows.append({
-                "kind": "page",
-                "image_path": f"images/{book_id}/{dest.name}",
-                "anchor_text": re.sub(r"\s+", " ", text).strip()[:600],
-                "width": width,
-                "height": height,
-            })
-        return rows
 
 
 def ensure_page_files(path: Path, book_id: str, start: int = 1, count: int = LOOKAHEAD) -> list[int]:
     """Ritar sidan man står på och fem sidor framåt. Inte resten av filen."""
-    pymupdf = _pixmap()
-    if pymupdf is None or not path.is_file():
-        return []
-    try:
-        doc = pymupdf.open(str(path))
-    except Exception:
+    if not path.is_file():
         return []
     first = max(1, int(start or 1))
     span = max(1, min(LOOKAHEAD, int(count or LOOKAHEAD)))
     ready: list[int] = []
-    with doc:
-        if doc.needs_pass and not doc.authenticate(""):
-            return []
-        last = min(doc.page_count, first + span - 1, MAX_PAGES)
-        matrix = pymupdf.Matrix(PAGE_ZOOM, PAGE_ZOOM)
-        for number in range(first, last + 1):
-            dest = _page_file(book_id, number)
-            if dest.is_file() and dest.stat().st_size > 32:
+    try:
+        with pdfpages.opened(path) as doc:
+            for number in range(first, min(len(doc), first + span - 1, MAX_PAGES) + 1):
+                dest = _page_file(book_id, number)
+                if not (dest.is_file() and dest.stat().st_size > 32):
+                    pdfpages.draw(doc[number - 1], dest, PAGE_ZOOM)
                 ready.append(number)
-                continue
-            _draw_page(doc.load_page(number - 1), dest, matrix)
-            ready.append(number)
+    except pdfium.PdfiumError:
+        return ready
     return ready
 
 
 def page_words(path: Path, start: int = 1, count: int = 6) -> list[dict]:
     """Ordens platser på några sidor, som andelar av sidan. Inte hela filen."""
-    pymupdf = _pixmap()
-    if pymupdf is None or not path.is_file():
-        return []
-    try:
-        doc = pymupdf.open(str(path))
-    except Exception:
+    if not path.is_file():
         return []
     first = max(1, int(start or 1))
     last = first + max(1, min(LOOKAHEAD, int(count or LOOKAHEAD))) - 1
     pages: list[dict] = []
-    with doc:
-        if doc.needs_pass and not doc.authenticate(""):
-            return []
-        last = min(last, doc.page_count, MAX_PAGES)
-        for number in range(first, last + 1):
-            page = doc.load_page(number - 1)
-            box = page.rect
-            width = float(box.width) or 1
-            height = float(box.height) or 1
-            words = []
-            try:
-                found = page.get_text("words") or []
-            except Exception:
-                found = []
-            for item in found:
-                if len(item) < 5:
-                    continue
-                text = str(item[4] or "").strip()
-                if not text:
-                    continue
-                x0, y0, x1, y1 = (float(item[0]), float(item[1]), float(item[2]), float(item[3]))
-                words.append({
-                    "t": text,
-                    "x": round(max(0, x0 / width), 4),
-                    "y": round(max(0, y0 / height), 4),
-                    "w": round(max(0.001, (x1 - x0) / width), 4),
-                    "h": round(max(0.001, (y1 - y0) / height), 4),
-                })
-            pages.append({"position": number, "words": words})
+    try:
+        with pdfpages.opened(path) as doc:
+            for number in range(first, min(last, len(doc), MAX_PAGES) + 1):
+                try:
+                    found = pdfpages.words(doc[number - 1])
+                except Exception:
+                    found = []
+                pages.append({"position": number, "words": [{
+                    "t": word,
+                    "x": round(max(0, x0), 4),
+                    "y": round(max(0, y0), 4),
+                    "w": round(max(0.001, x1 - x0), 4),
+                    "h": round(max(0.001, y1 - y0), 4),
+                } for x0, y0, x1, y1, word in found]})
+    except pdfium.PdfiumError:
+        return pages
     return pages
 
 

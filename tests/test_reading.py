@@ -103,7 +103,7 @@ def test_piper_names_and_swedish_cast():
     still_swedish = assign_voices(cast, with_backup, {}, language="sv")
     assert still_swedish["Berättare"]["voice_name"].endswith("nst-medium")
     backup = assign_voices(cast, with_backup, {}, language="en")
-    assert backup["Berättare"]["voice_name"].endswith("lessac-medium")
+    assert backup["Berättare"]["voice_name"].endswith("alba-medium")
     assert backup["Aron"]["voice_name"].endswith("ryan-medium")
     assert delivery(-2, "whisper")["length_scale"] > delivery(2, "anger")["length_scale"]
 

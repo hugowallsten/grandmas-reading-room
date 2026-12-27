@@ -1,8 +1,8 @@
 # Third-party licenses
 
-Grandma's Reading Room (in Swedish: Mormors Läsesal) is free software under the GNU Affero General Public License, version 3 (AGPL-3.0-only). The full text is in [LICENSE](LICENSE).
+Grandma's Reading Room (in Swedish: Mormors Läsesal) is free software under the [MIT License](LICENSE). The parts it builds on keep their own licenses, listed here.
 
-This file lists what the program builds on, and which licenses apply to it. None of the things below are in this folder, except the figure Grandma. The packages are fetched by `pip` and `npm` when you install, and the voices are downloaded when you run `download-voices`.
+Two voices come with the program (see [voices](voices/README.md)). The other packages are fetched by `pip` and `npm` when you install.
 
 Checked in December 2026. Licenses can change between versions. Look in each package's own files if you are going to distribute the program.
 
@@ -11,16 +11,20 @@ Checked in December 2026. Licenses can change between versions. Look in each pac
 | Package | Used for | License | Source |
 | --- | --- | --- | --- |
 | pypdf | reading text out of a PDF | BSD-3-Clause | https://github.com/py-pdf/pypdf |
-| PyMuPDF (pymupdf) | drawing PDF pages as pictures | AGPL-3.0, or Artifex's commercial license | https://github.com/pymupdf/pymupdf |
+| pypdfium2 (with PDFium) | drawing PDF pages and finding the words on them | Apache-2.0 or BSD-3-Clause, PDFium BSD-3-Clause and others | https://github.com/pypdfium2-team/pypdfium2 |
+| Pillow | saving pictures | MIT-CMU | https://github.com/python-pillow/Pillow |
 | segno | the QR code for the local web view | BSD-3-Clause | https://github.com/heuer/segno |
-| piper-tts, optional (`voices`) | the Piper voices | GPL-3.0-or-later from version 1.3. Version 1.2 was MIT | https://github.com/OHF-Voice/piper1-gpl |
 | faster-whisper, optional (`hearing`) | listening to film, sound and talk mode | MIT | https://github.com/SYSTRAN/faster-whisper |
 | mcp, optional (`mcp`) | the MCP server | MIT | https://github.com/modelcontextprotocol/python-sdk |
 | pytest, tests only (`dev`) | the tests | MIT | https://github.com/pytest-dev/pytest |
 | Playwright, click test only | `desktop/dev/ui_check.py` | Apache-2.0 | https://github.com/microsoft/playwright-python |
-| Pillow, only for redrawing the icons | `desktop/dev/draw_art.py` | MIT-CMU | https://github.com/python-pillow/Pillow |
+| reportlab, tests only (`dev`) | making test PDFs | BSD-3-Clause | https://www.reportlab.com |
 
-PyMuPDF is AGPL-3.0 and piper-tts is GPL-3.0-or-later. Both can be combined with a program under AGPL-3.0, and that is one reason Grandma's Reading Room has that license. The packages have dependencies of their own, with their own licenses. `pip` shows them with `pip show <package>`.
+The packages have dependencies of their own, with their own licenses. `pip` shows them with `pip show <package>`. The optional listening uses faster-whisper, which brings in PyAV with FFmpeg libraries under their own licenses.
+
+## Piper, a separate program
+
+The voices are spoken by [Piper](https://github.com/OHF-Voice/piper1-gpl), which is **GPL-3.0-or-later**. Piper is not part of Grandma's Reading Room: no Piper code is in this repository and the program never imports it. `scripts/start.ps1` downloads it into its own folder (`.piper`), and the program talks to it as a separate program over a web address that only your own computer can reach. If you build a package that includes Piper, Piper's GPL terms apply to what you ship.
 
 ## npm packages
 
@@ -30,9 +34,9 @@ PyMuPDF is AGPL-3.0 and piper-tts is GPL-3.0-or-later. Both can be combined with
 
 Electron pulls in more packages, and contains Chromium and Node.js with licenses of their own. They are listed in `desktop/node_modules/electron/dist/LICENSES.chromium.html` once Electron is installed.
 
-## Voices downloaded at run time
+## Voices
 
-The voices are not part of this folder. `python -m skald.cli download-voices` downloads them from https://huggingface.co/rhasspy/piper-voices to the `voices` folder of the library. The details below come from each voice's model card (`MODEL_CARD`) there.
+Nst and Alba come with the program. The others are not part of this repository: **Download backup voices** fetches them from https://huggingface.co/rhasspy/piper-voices to the `voices` folder of the library. The details below come from each voice's model card (`MODEL_CARD`) there.
 
 | Voice | Model | License according to the model card | Source and authorship |
 | --- | --- | --- | --- |
@@ -79,8 +83,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-The adaptation, that is the colors, the expressions and the movements, is covered by the project's license.
+The adaptation, that is the colors, the expressions and the movements, is covered by the project's MIT license.
 
-**Everything else you see** was made for this project and is covered by the project's license: the bookshelves behind the catalog (`desktop/renderer/room.svg`, drawn by the code in `desktop/dev/draw_art.py`), the reading lamp, the card catalog, the library cards, the stamps and the symbols on the buttons. No photograph and no picture from anyone else is included.
+**Everything else you see** was made for this project and is covered by the project's MIT license: the bookshelves behind the catalog (`desktop/renderer/room.svg`, drawn by the code in `desktop/dev/draw_art.py`), the reading lamp, the card catalog, the library cards, the stamps and the symbols on the buttons. No photograph and no picture from anyone else is included.
 
 No typefaces are included. The window uses the computer's own.
