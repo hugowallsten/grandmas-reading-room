@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/banner.png" alt="Grandma's Reading Room: free offline text-to-speech read-aloud app for Windows" width="900"></p>
+
 # Grandma's Reading Room – offline read-aloud app with text-to-speech
 
 *På svenska: [README.sv.md](README.sv.md). In Swedish the app is called Mormors Läsesal.*
@@ -16,6 +18,26 @@ To get the program, clone the repository:
 git clone https://github.com/hugowallsten/hoglisaren.git
 cd hoglisaren
 ```
+
+## See it
+
+*Recorded from the app window with sample books. The clips have no sound.*
+
+**The shelf and the library cards** ([MP4](docs/demos/01-shelf.mp4))
+
+<p align="center"><img src="docs/demos/01-shelf.gif" width="760" alt="The shelf and the library cards"></p>
+
+**Reading aloud with the highlight following** ([MP4](docs/demos/02-read-aloud.mp4))
+
+<p align="center"><img src="docs/demos/02-read-aloud.gif" width="760" alt="Reading aloud with the highlight following"></p>
+
+**The PDF page as it looks** ([MP4](docs/demos/03-pdf-page.mp4))
+
+<p align="center"><img src="docs/demos/03-pdf-page.gif" width="760" alt="The PDF page as it looks"></p>
+
+**Voices, help links and language** ([MP4](docs/demos/04-settings.mp4))
+
+<p align="center"><img src="docs/demos/04-settings.gif" width="760" alt="Voices, help links and language"></p>
 
 ## Language
 
@@ -50,6 +72,8 @@ The first run takes a while. The script does four things:
 4. Opens Grandma's Reading Room in full screen.
 
 Next time the same command is enough. It just starts, unless something is missing.
+
+For a desktop shortcut with Grandma's icon, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\make-shortcut.ps1`.
 
 If you would rather do the steps yourself:
 

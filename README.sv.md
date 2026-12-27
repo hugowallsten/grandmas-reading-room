@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/banner.png" alt="Grandma's Reading Room: free offline text-to-speech read-aloud app for Windows" width="900"></p>
+
 # Mormors Läsesal – uppläsningsapp med text till tal, helt lokalt
 
 *In English: [README.md](README.md). På engelska heter appen Grandma's Reading Room.*
@@ -16,6 +18,26 @@ Hämta programmet genom att klona repot:
 git clone https://github.com/hugowallsten/hoglisaren.git
 cd hoglisaren
 ```
+
+## Så ser det ut
+
+*Inspelat ur appens fönster med exempelböcker. Rösten är tyst i klippen och knapptexterna är på engelska.*
+
+**Hyllan och lånekorten** ([MP4](docs/demos/01-shelf.mp4))
+
+<p align="center"><img src="docs/demos/01-shelf.gif" width="760" alt="Hyllan och lånekorten"></p>
+
+**Uppläsning där markeringen följer med** ([MP4](docs/demos/02-read-aloud.mp4))
+
+<p align="center"><img src="docs/demos/02-read-aloud.gif" width="760" alt="Uppläsning där markeringen följer med"></p>
+
+**PDF-sidan som den ser ut** ([MP4](docs/demos/03-pdf-page.mp4))
+
+<p align="center"><img src="docs/demos/03-pdf-page.gif" width="760" alt="PDF-sidan som den ser ut"></p>
+
+**Röster, hjälplänkar och språk** ([MP4](docs/demos/04-settings.mp4))
+
+<p align="center"><img src="docs/demos/04-settings.gif" width="760" alt="Röster, hjälplänkar och språk"></p>
 
 ## Språk
 
@@ -65,6 +87,8 @@ npm start
 Stäng fönstret med krysset uppe till höger på hyllan. Minustecknet bredvid minimerar. **Hel**, **Halv** och **Liten** väljer hur stort fönstret är, och **Skärm** flyttar det till nästa skärm.
 
 Fönstret hämtar ingenting från nätet. Typsnitten är datorns egna, så det ser likadant ut utan uppkoppling.
+
+Vill du ha en genväg på skrivbordet med Mormors bild, kör `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\make-shortcut.ps1`.
 
 ## Så använder du den
 

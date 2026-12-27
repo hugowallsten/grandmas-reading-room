@@ -85,7 +85,7 @@ function tr(key, vars) {
 
 app.setName(tr("app.name"));
 
-app.setAppUserModelId("se.iwab.hoglasaren");
+app.setAppUserModelId("se.iwab.grandmasreadingroom");
 app.userAgentFallback = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Hoglasaren/0.1.0";
 app.setPath("userData", path.join(app.getPath("appData"), "Skald"));
 
