@@ -1,4 +1,4 @@
-﻿# Starts Grandma's Reading Room (Mormors Läsesal). The first run creates the environment and downloads the voices.
+﻿# Starts Grandma's Reading Room (Mormors Läsesal). The first run creates the environment and downloads Piper. Two voices are included.
 # Messages are in Swedish on a Swedish Windows, otherwise in English.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
