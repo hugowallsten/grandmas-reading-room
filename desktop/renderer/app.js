@@ -649,6 +649,47 @@ function appendSegment(html, open, segment, index) {
   return [next, isOpen];
 }
 
+/* Var i talet ljudet är, från 0 till 1. Tystnaden före, mellan och efter fraserna räknas inte,
+   så markeringen står still när rösten gör paus i stället för att springa före eller halka efter. */
+function speechClock(bytes) {
+  const raw = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : bytes;
+  const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+  const tag = (at) => String.fromCharCode(view.getUint8(at), view.getUint8(at + 1), view.getUint8(at + 2), view.getUint8(at + 3));
+  let rate = 0;
+  let channels = 1;
+  let at = 12;
+  while (at + 8 <= view.byteLength) {
+    const size = view.getUint32(at + 4, true);
+    if (tag(at) === "fmt ") {
+      channels = view.getUint16(at + 10, true);
+      rate = view.getUint32(at + 12, true);
+      if (view.getUint16(at + 22, true) !== 16) return null;
+    } else if (tag(at) === "data") {
+      const step = Math.round(rate * 0.02) * channels;
+      const count = Math.floor(Math.min(size, view.byteLength - at - 8) / 2);
+      if (!step || !count) return null;
+      const levels = [];
+      for (let start = 0; start < count; start += step) {
+        let loudest = 0;
+        for (let i = start; i < Math.min(count, start + step); i += 4) loudest = Math.max(loudest, Math.abs(view.getInt16(at + 8 + i * 2, true)));
+        levels.push(loudest);
+      }
+      const floor = Math.max(200, levels.reduce((top, level) => Math.max(top, level), 0) * 0.04);
+      const spoken = [0];
+      for (const level of levels) spoken.push(spoken[spoken.length - 1] + (level > floor ? 1 : 0));
+      const total = spoken[spoken.length - 1];
+      if (!total) return null;
+      return (seconds) => {
+        const frame = Math.max(0, Math.min(levels.length - 1, seconds / 0.02));
+        const whole = Math.floor(frame);
+        return (spoken[whole] + (spoken[whole + 1] - spoken[whole]) * (frame - whole)) / total;
+      };
+    }
+    at += 8 + size + (size % 2);
+  }
+  return null;
+}
+
 function wordEnds(words) {
   const weights = words.map((word) => {
     const letters = word.textContent.replace(/[^\p{L}\p{N}]/gu, "").length;
@@ -790,6 +831,16 @@ function placeSpeakLine() {
   line.style.height = `${Math.max(16, rect.height + pad * 2)}px`;
 }
 
+/* Ett långt stycke ryms inte i fönstret: då följer sidan ordet, inte stycket. */
+function keepWordInView(word) {
+  const view = document.querySelector("#pdf-scroll");
+  if (!word || !view) return;
+  const seen = word.getBoundingClientRect();
+  const frame = view.getBoundingClientRect();
+  if (seen.top >= frame.top + 8 && seen.bottom <= frame.bottom - frame.height * 0.08) return;
+  view.scrollTo({ top: Math.max(0, view.scrollTop + seen.top - frame.top - frame.height * 0.28), behavior: reducedMotion.matches ? "auto" : "smooth" });
+}
+
 function setWord(at) {
   if (at === follow.at) return;
   follow.words.forEach((word, index) => {
@@ -798,7 +849,9 @@ function setWord(at) {
   });
   follow.at = at;
   const live = [...document.querySelectorAll("#pdf-view .pdf-word.live")];
-  live.forEach((span, index) => span.classList.toggle("now-word", index === at));
+  const onPage = live.length && follow.words.length ? Math.floor((at * live.length) / follow.words.length) : at;
+  live.forEach((span, index) => span.classList.toggle("now-word", index === Math.min(onPage, live.length - 1)));
+  keepWordInView(live[Math.min(onPage, live.length - 1)]);
   placeSpeakLine();
   followMormor(at, follow.words.length || live.length);
 }
@@ -812,14 +865,20 @@ function stopFollow() {
   follow.at = -1;
 }
 
-function startFollow(audio) {
+function startFollow(audio, bytes) {
   stopFollow();
   const sentence = document.querySelector(document.body.classList.contains("slip") ? "#slip-paper .sentence.now" : "#book .sentence.now");
-  const words = sentence ? [...sentence.querySelectorAll(".word")] : [];
+  let words = sentence ? [...sentence.querySelectorAll(".word")] : [];
+  /* I pdf-läget finns meningen bara i ljudet: räkna orden ur texten, så att markeringen på sidan går med. */
+  if (!words.length && document.body.classList.contains("original-mode") && state.segments[state.index]) {
+    words = String(state.segments[state.index].text || "").split(/\s+/).filter(Boolean)
+      .map((textContent) => ({ textContent, classList: { toggle() {} } }));
+  }
   if (!words.length) return;
   follow.audio = audio;
   follow.words = words;
   follow.ends = wordEnds(words);
+  const clock = bytes ? speechClock(bytes) : null;
   const update = () => {
     if (follow.audio !== audio) return;
     if (audio.ended) {
@@ -828,7 +887,8 @@ function startFollow(audio) {
     }
     const duration = audio.duration;
     if (!Number.isFinite(duration) || duration <= 0) return;
-    const share = Math.min(0.9999, Math.max(0, audio.currentTime / duration));
+    const spoken = clock ? clock(audio.currentTime + 0.05) : audio.currentTime / duration;
+    const share = Math.min(0.9999, Math.max(0, spoken));
     const at = follow.ends.findIndex((end) => share < end);
     setWord(at < 0 ? words.length - 1 : at);
   };
@@ -1164,7 +1224,8 @@ function pdfTokens(spans) {
 function followPdf() {
   if (!document.body.classList.contains("original-mode")) return;
   const segment = state.segments[state.index];
-  const want = segment ? tokens(segment.text).slice(0, 12) : [];
+  const whole = segment ? tokens(segment.text) : [];
+  let want = whole.slice(0, 12);
   const spans = [...document.querySelectorAll("#pdf-view .pdf-word")];
   if (!want.length || !spans.length) return;
   const prefer = state.clickPageId;
@@ -1188,18 +1249,18 @@ function followPdf() {
     }
   }
   followPdf.last = state.index;
-  let hit = -1;
-  for (let i = start; i <= flat.length - want.length; i += 1) {
-    let same = true;
-    for (let j = 0; j < want.length; j += 1) {
-      if (flat[i + j] !== want[j]) {
-        same = false;
-        break;
-      }
+  const find = (needle) => {
+    for (let i = start; i <= flat.length - needle.length; i += 1) {
+      if (needle.every((token, j) => flat[i + j] === token)) return i;
     }
-    if (!same) continue;
-    hit = i;
-    break;
+    return -1;
+  };
+  let hit = find(want);
+  /* Avstavning och sidnummer kan bryta en lång träff. En kortare början räcker för att inte tappa bort sig. */
+  for (const length of [6, 4]) {
+    if (hit >= 0 || whole.length <= length) break;
+    want = whole.slice(0, length);
+    hit = find(want);
   }
   if (hit < 0) {
     spans.forEach((span) => span.classList.remove("live"));
@@ -1208,9 +1269,20 @@ function followPdf() {
     return;
   }
   const live = new Set();
-  for (let j = 0; j < want.length; j += 1) live.add(used[owner[hit + j]]);
+  /* Följ sedan meningen till slutet, och hoppa över upp till tre främmande ord. */
+  let end = hit + want.length - 1;
+  for (let i = end + 1, j = want.length; i < flat.length && j < whole.length; i += 1) {
+    if (flat[i] === whole[j]) {
+      end = i;
+      j += 1;
+    } else if (i - end > 3) {
+      j += 1;
+      i = end;
+    }
+  }
+  for (let i = hit; i <= end; i += 1) live.add(used[owner[i]]);
   spans.forEach((span) => span.classList.toggle("live", live.has(span)));
-  const last = used[owner[hit + want.length - 1]];
+  const last = used[owner[end]];
   followPdf.anchor = last ? last.dataset.t : "";
   followPdf.page = last && last.closest(".pdf-page") ? last.closest(".pdf-page").id : "";
   const host = used[owner[hit]].closest(".pdf-page");
@@ -1985,7 +2057,7 @@ function playBytes(bytes, token, onAudio) {
     audio.playbackRate = 1;
     audio.volume = state.gain;
     state.audio = audio;
-    if (onAudio) onAudio(audio);
+    if (onAudio) onAudio(audio, data);
     let settled = false;
     const done = (failed) => {
       if (settled) return;

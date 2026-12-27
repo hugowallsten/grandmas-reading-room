@@ -198,6 +198,15 @@ Windows' own voices, for example David and Zira, stay in the list without any do
 
 Soniox is optional. Put the key in the settings, or in the environment variable `SONIOX_API_KEY`. It is written to the library's folder as `soniox.key` and should not be put in git.
 
+### Get and download voices
+
+- [Listen to Piper voices](https://rhasspy.github.io/piper-samples/)
+- [Piper voice files](https://huggingface.co/rhasspy/piper-voices). The app downloads its own six voices with **Download backup voices** in the settings. Other files from this page do not show up in the app.
+- [Add voices to Windows](https://support.microsoft.com/en-us/accessibility/windows/narrator/appendix-a-supported-languages-and-voices). The app lists the voices Windows offers to desktop programs.
+- [Soniox](https://soniox.com), an optional paid service
+
+The same links are in the app, under **Settings**, **More voices**.
+
 ## Where everything is kept
 
 Books, voices, settings and keys live outside this folder:

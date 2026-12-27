@@ -437,6 +437,15 @@ async function importPaths(paths) {
   return last;
 }
 
+/* Röster och guide. Inga andra adresser lämnar fönstret. */
+const HELP_LINKS = [
+  "https://rhasspy.github.io/piper-samples",
+  "https://huggingface.co/rhasspy/piper-voices",
+  "https://support.microsoft.com/en-us/accessibility/windows/narrator",
+  "https://soniox.com",
+  "https://github.com/hugowallsten/hoglisaren",
+];
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -462,7 +471,10 @@ function createWindow() {
   });
   /* En släppt fil eller en länk i en text får inte byta sida i fönstret eller öppna ett nytt. */
   mainWindow.webContents.on("will-navigate", (event) => event.preventDefault());
-  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (HELP_LINKS.some((start) => url === start || url.startsWith(`${start}/`) || url.startsWith(`${start}#`))) shell.openExternal(url);
+    return { action: "deny" };
+  });
   mainWindow.webContents.on("zoom-changed", () => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.setZoomFactor(1);
   });

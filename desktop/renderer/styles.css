@@ -1731,7 +1731,7 @@ body.slip .toast .loan-card { padding-top: var(--s2); padding-bottom: var(--s2);
   [data-mood="working"] .m-head { animation: mormor-nod 1.1s ease-in-out infinite; }
   [data-mood="working"] ~ .loan-card > .stamp, [data-mood="working"] .loan-card > .stamp { animation: stamp-press 1.1s ease-in-out infinite; }
   .book-card.open { animation: card-grow 180ms ease-out; }
-  .speak-line { transition: top 340ms ease, left 340ms ease, width 340ms ease, height 340ms ease; }
+  .speak-line { transition: top 110ms ease-out, left 110ms ease-out, width 110ms ease-out, height 110ms ease-out; }
   .speak-line.snap { transition: none; }
   .quire.turn-next .leaf.right { animation: leaf-next 420ms ease; transform-origin: left center; }
   .quire.turn-back .leaf.left { animation: leaf-back 420ms ease; transform-origin: right center; }
@@ -1767,3 +1767,6 @@ body.slip .toast .loan-card { padding-top: var(--s2); padding-bottom: var(--s2);
   #pdf-scroll { position: absolute; inset: 0; overflow: visible; }
   .post-it-x { display: none; }
 }
+
+.voice-links { margin: var(--s2) 0 0; padding-left: 1.1rem; }
+.voice-links a { color: inherit; text-underline-offset: 2px; }

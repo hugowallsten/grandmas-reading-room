@@ -198,6 +198,15 @@ Windows egna röster, till exempel David och Zira, finns kvar i listan utan häm
 
 Soniox är valfritt. Lägg nyckeln i inställningarna, eller i miljövariabeln `SONIOX_API_KEY`. Den skrivs till hemmet som `soniox.key` och ska inte läggas i git.
 
+### Hämta och ladda ner röster
+
+- [Lyssna på Piper-röster](https://rhasspy.github.io/piper-samples/)
+- [Piper-röstfiler](https://huggingface.co/rhasspy/piper-voices). Appen laddar själv ner sina sex röster med **Hämta reservröster** i inställningarna. Andra filer från sidan syns inte i appen.
+- [Lägg till röster i Windows](https://support.microsoft.com/en-us/accessibility/windows/narrator/appendix-a-supported-languages-and-voices). Appen visar de röster Windows erbjuder till skrivbordsprogram.
+- [Soniox](https://soniox.com), en valfri betaltjänst
+
+Samma länkar finns i appen, under **Inställningar**, **Fler röster**.
+
 ## Var allt sparas
 
 Böcker, röster, inställningar och nycklar ligger utanför den här mappen:

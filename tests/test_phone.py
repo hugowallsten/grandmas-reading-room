@@ -90,7 +90,8 @@ def test_phone_serves_everything_the_page_asks_for():
 
     page = (RENDERER / "index.html").read_text(encoding="utf-8")
     styles = (RENDERER / "styles.css").read_text(encoding="utf-8")
-    assert not re.search(r"""(?:href|src)=["']https?://""", page)
+    loaded = re.sub(r"<a [^>]*>", "", page)  # en länk hämtar inget förrän någon trycker på den
+    assert not re.search(r"""(?:href|src)=["']https?://""", loaded)
     assert not re.search(r"""url\(["']?https?://""", styles)
     assert "@import" not in styles
     httpd, base = _serve()

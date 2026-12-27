@@ -370,6 +370,25 @@ def silent_voice(run: Run) -> None:
     page.context.close()
 
 
+def follow_clock(run: Run) -> None:
+    """Markeringen följer talet: en paus i ljudet får inte flytta den framåt."""
+    page = run.page()
+    shares = page.evaluate("""() => {
+      const rate = 8000, seconds = 3, count = rate * seconds;
+      const view = new DataView(new ArrayBuffer(44 + count * 2));
+      const put = (at, text) => [...text].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+      put(0, "RIFF"); view.setUint32(4, 36 + count * 2, true); put(8, "WAVE"); put(12, "fmt ");
+      view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+      view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+      put(36, "data"); view.setUint32(40, count * 2, true);
+      for (let i = 0; i < count; i += 1) if (i < rate || i >= rate * 2) view.setInt16(44 + i * 2, i % 2 ? 9000 : -9000, true);
+      const clock = speechClock(new Uint8Array(view.buffer));
+      return [clock(0), clock(1), clock(1.5), clock(2), clock(2.99)];
+    }""")
+    run.check("följning: pausen i mitten räknas inte", abs(shares[1] - 0.5) < 0.02 and abs(shares[2] - 0.5) < 0.02 and abs(shares[3] - 0.5) < 0.02 and shares[0] == 0 and shares[4] > 0.98, str(shares))
+    page.context.close()
+
+
 def reader(run: Run) -> None:
     page = run.page()
     page.click('.volume[data-book="udden02"]')
@@ -1075,7 +1094,7 @@ def main() -> int:
         for lang in langs:
             run = Run(browser, base, out, lang)
             runs.append(run)
-            for step in (language, shelf, silent_voice, reader, pdf, audio, states, mormor, layout, narrow, phone, keyboard):
+            for step in (language, shelf, silent_voice, follow_clock, reader, pdf, audio, states, mormor, layout, narrow, phone, keyboard):
                 try:
                     step(run)
                 except Exception as exc:  # ett steg som kraschar ska inte dölja de andra
