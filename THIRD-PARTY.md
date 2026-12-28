@@ -42,16 +42,14 @@ Nst and Alba come with the program. The others are not part of this repository: 
 | --- | --- | --- | --- |
 | Nst | sv_SE-nst-medium | CC0 | Trained from scratch by KBLab at Kungliga biblioteket, the National Library of Sweden. Data: NST's Swedish speech synthesis data, Språkbanken at Nasjonalbiblioteket, https://www.nb.no/sprakbanken/en/resource-catalogue/oai-nb-no-sbr-17/ |
 | Alma | sv_SE-alma-medium | CC BY 4.0 | The model: Daniel Nylander (yeagersthlm), https://huggingface.co/yeagersthlm/piper-voice-sv-alma. Data: NST Swedish TTS Dataset, Språkbanken at Nasjonalbiblioteket. License text: https://creativecommons.org/licenses/by/4.0/ |
-| Lisa | sv_SE-lisa-medium | **Unverified** | The model card states no license and no data source. It only says that the voice is fine-tuned from a Norwegian voice. |
-| Lessac | en_US-lessac-medium | Its own license for Blizzard 2013 | https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/ and the license at https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html |
-| Ryan | en_US-ryan-medium | CC BY-NC-SA 4.0 | https://www.kaggle.com/datasets/roholazandie/ryanspeech |
+| LJ | en_US-ljspeech-medium | Public domain | Trained from scratch on LJ Speech, https://keithito.com/LJ-Speech-Dataset/ |
+| Norman | en_US-norman-medium | Public domain | Trained from scratch on recordings from https://librivox.org |
 | Alba | en_GB-alba-medium | CC BY 4.0 | https://datashare.ed.ac.uk/handle/10283/3270 |
 
 Things to keep in mind:
 
 - **Alma** requires attribution. The row above is that attribution. Include it if you distribute recordings or the voice itself.
-- **Lisa** has no license that could be verified. Check the model card yourself at https://huggingface.co/rhasspy/piper-voices/tree/main/sv/sv_SE/lisa/medium before you use the voice for anything other than listening at home. If you would rather not use it, untick it under Settings, Voices.
-- **Ryan** may not be used commercially (NC). **Lessac** has a license of its own, with conditions. Read it at the link above before you distribute anything recorded with the voice.
+- Voices with unclear or limited licences (Lisa, Lessac, Ryan) have been removed.
 - Windows' own voices belong to Windows. Soniox is an online service with terms of its own, and is only used if you enter a key.
 
 ## Pictures and figures

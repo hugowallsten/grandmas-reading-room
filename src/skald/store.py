@@ -6,6 +6,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from skald.voices import RETIRED
 from skald.paths import db_path, ensure_home
 
 _SCHEMA = """
@@ -160,6 +161,8 @@ def connect() -> Iterator[sqlite3.Connection]:
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(_SCHEMA)
     _migrate(conn)
+    for old, new in RETIRED.items():
+        conn.execute("UPDATE character_voice SET voice_name = ? WHERE voice_name = ?", (new, old))
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("BEGIN")
     try:

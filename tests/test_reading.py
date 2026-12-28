@@ -86,25 +86,25 @@ def test_piper_names_and_swedish_cast():
     installed = [
         {"name": "Microsoft Zira Desktop", "gender": "Female", "culture": "en-US"},
         {"name": voice_name("sv_SE-alma-medium"), "gender": "", "culture": "sv-SE"},
-        {"name": voice_name("sv_SE-lisa-medium"), "gender": "Female", "culture": "sv-SE"},
+        {"name": "Microsoft Hedvig", "gender": "Female", "culture": "sv-SE"},
         {"name": voice_name("sv_SE-nst-medium"), "gender": "Male", "culture": "sv-SE"},
     ]
     swedish = assign_voices(cast, installed, {}, language="sv")
     assert swedish["Berättare"]["voice_name"].endswith("nst-medium")
-    assert swedish["Elsa"]["voice_name"].endswith("lisa-medium")
+    assert swedish["Elsa"]["voice_name"] == "Microsoft Hedvig"
     assert swedish["Aron"]["voice_name"].endswith("alma-medium")
     english = assign_voices(cast, installed, {}, language="en")
     assert english["Berättare"]["voice_name"] == "Microsoft Zira Desktop"
     with_backup = installed + [
-        {"name": voice_name("en_US-lessac-medium"), "gender": "Female", "culture": "en-US"},
-        {"name": voice_name("en_US-ryan-medium"), "gender": "Male", "culture": "en-US"},
+        {"name": voice_name("en_US-ljspeech-medium"), "gender": "Female", "culture": "en-US"},
+        {"name": voice_name("en_US-norman-medium"), "gender": "Male", "culture": "en-US"},
         {"name": voice_name("en_GB-alba-medium"), "gender": "Female", "culture": "en-GB"},
     ]
     still_swedish = assign_voices(cast, with_backup, {}, language="sv")
     assert still_swedish["Berättare"]["voice_name"].endswith("nst-medium")
     backup = assign_voices(cast, with_backup, {}, language="en")
     assert backup["Berättare"]["voice_name"].endswith("alba-medium")
-    assert backup["Aron"]["voice_name"].endswith("ryan-medium")
+    assert backup["Aron"]["voice_name"].endswith("norman-medium")
     assert delivery(-2, "whisper")["length_scale"] > delivery(2, "anger")["length_scale"]
 
 

@@ -24,9 +24,9 @@
 
   const VOICES = [
     { name: "piper:sv_SE-nst-medium", label: "Nst", culture: "sv-SE", engine: "piper", downloaded: true },
-    { name: "piper:sv_SE-lisa-medium", label: "Lisa", culture: "sv-SE", engine: "piper", downloaded: true },
+    { name: "piper:sv_SE-alma-medium", label: "Alma", culture: "sv-SE", engine: "piper", downloaded: true },
     { name: "piper:sv_SE-alma-medium", label: "Alma", culture: "sv-SE", engine: "piper", downloaded: false },
-    { name: "piper:en_US-lessac-medium", label: "Lessac", culture: "en-US", engine: "piper", downloaded: true },
+    { name: "piper:en_US-ljspeech-medium", label: "LJ", culture: "en-US", engine: "piper", downloaded: true },
     { name: "sapi:David", label: "Microsoft David", culture: "en-US", engine: "sapi", downloaded: true },
   ];
 

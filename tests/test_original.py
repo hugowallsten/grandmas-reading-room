@@ -269,3 +269,13 @@ def test_piper_is_a_separate_program_and_two_voices_come_along():
     for name in ("sv_SE-nst-medium", "en_GB-alba-medium"):
         onnx, config = piper._paths(piper._BY_ID[name])
         assert onnx.parent == piper.BUNDLED and onnx.stat().st_size > 1_000_000 and config.is_file()
+
+
+def test_removed_voices_move_to_a_voice_that_comes_along():
+    from skald.piper import CATALOG
+    from skald.voices import RETIRED, safe_voice_name
+
+    ids = {f"piper:{item['id']}" for item in CATALOG}
+    for old, new in RETIRED.items():
+        assert old not in ids and new in ids
+        assert safe_voice_name(old) == new

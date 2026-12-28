@@ -201,15 +201,14 @@ Appen öppnar ingen port mot ditt nätverk. Varken telefonen eller en annan dato
 
 ## Röster
 
-Svenska böcker använder de här Piper-rösterna. Nst följer med, de andra två hämtar du:
+Svenska böcker använder de här Piper-rösterna. Nst följer med, Alma hämtar du:
 
 | Röst | Roll | Licens enligt modellkortet |
 | --- | --- | --- |
 | Nst | Berättaren | CC0, tränad av KBLab |
-| Lisa | Nästa roll | Overifierad. Modellkortet anger ingen licens |
 | Alma | Rollen efter det | CC BY 4.0, Daniel Nylander, tränad på NST:s svenska taldata |
 
-Engelska, och reserven när en svensk röst saknas: Lessac (en-US), Ryan (en-US), Alba (en-GB). Ryan får inte användas kommersiellt.
+Engelska, och reserven när en svensk röst saknas: Alba (en-GB), LJ (en-US) och Norman (en-US). LJ och Norman är public domain.
 
 **Nst och Alba följer med appen** ([källor](voices/README.md)). De andra rösterna hämtas från Hugging Face när du trycker **Hämta reservröster** i inställningarna. Källor och villkor för varje röst står i [THIRD-PARTY.md](THIRD-PARTY.md). Läs den innan du sprider något som är inspelat med dem.
 
@@ -226,7 +225,7 @@ Soniox är valfritt. Lägg nyckeln i inställningarna, eller i miljövariabeln `
 ### Hämta och ladda ner röster
 
 - [Lyssna på Piper-röster](https://rhasspy.github.io/piper-samples/)
-- [Piper-röstfiler](https://huggingface.co/rhasspy/piper-voices). Appen har sex röster: två följer med, fyra till hämtas med **Hämta reservröster** i inställningarna. Andra filer från sidan syns inte i appen.
+- [Piper-röstfiler](https://huggingface.co/rhasspy/piper-voices). Appen har fem röster: två följer med, tre till hämtas med **Hämta reservröster** i inställningarna. Andra filer från sidan syns inte i appen.
 - [Lägg till röster i Windows](https://support.microsoft.com/en-us/accessibility/windows/narrator/appendix-a-supported-languages-and-voices). Appen visar de röster Windows erbjuder till skrivbordsprogram.
 - [Soniox](https://soniox.com), en valfri betaltjänst
 

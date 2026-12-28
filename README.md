@@ -201,15 +201,14 @@ The app opens no port on your network. Nothing on your phone or another computer
 
 ## Voices
 
-Swedish books use these Piper voices. Nst is included, the other two you download:
+Swedish books use these Piper voices. Nst is included, Alma you download:
 
 | Voice | Part | License according to the model card |
 | --- | --- | --- |
 | Nst | The narrator | CC0, trained by KBLab |
-| Lisa | The next character | Unverified. The model card states no license |
 | Alma | The character after that | CC BY 4.0, Daniel Nylander, trained on NST's Swedish speech data |
 
-English books, and the backup when a Swedish voice is missing: Lessac (en-US), Ryan (en-US), Alba (en-GB). Ryan may not be used commercially.
+English books, and the backup when a Swedish voice is missing: Alba (en-GB), LJ (en-US) and Norman (en-US). LJ and Norman are public domain.
 
 **Nst and Alba come with the app** ([credits](voices/README.md)). The other voices are downloaded from Hugging Face when you press **Download backup voices** in the settings. Sources and terms for each voice are in [THIRD-PARTY.md](THIRD-PARTY.md). Read it before you distribute anything recorded with them.
 
@@ -226,7 +225,7 @@ Soniox is optional. Put the key in the settings, or in the environment variable 
 ### Get and download voices
 
 - [Listen to Piper voices](https://rhasspy.github.io/piper-samples/)
-- [Piper voice files](https://huggingface.co/rhasspy/piper-voices). The app has six voices: two included, four more with **Download backup voices** in the settings. Other files from this page do not show up in the app.
+- [Piper voice files](https://huggingface.co/rhasspy/piper-voices). The app has five voices: two included, three more with **Download backup voices** in the settings. Other files from this page do not show up in the app.
 - [Add voices to Windows](https://support.microsoft.com/en-us/accessibility/windows/narrator/appendix-a-supported-languages-and-voices). The app lists the voices Windows offers to desktop programs.
 - [Soniox](https://soniox.com), an optional paid service
 

@@ -23,6 +23,14 @@ def _culture_rank(voice: dict) -> int:
     return 2
 
 
+# Voices that were removed because their licences were unclear or limited. Saved choices move to a voice that comes with the app.
+RETIRED = {
+    "piper:sv_SE-lisa-medium": "piper:sv_SE-nst-medium",
+    "piper:en_US-lessac-medium": "piper:en_GB-alba-medium",
+    "piper:en_US-ryan-medium": "piper:en_GB-alba-medium",
+}
+
+
 def _gender(voice: dict) -> str:
     return str(voice.get("gender") or "").lower()
 
@@ -40,17 +48,15 @@ def _order_key(pair: tuple[int, dict], language: str) -> tuple[int, int, int]:
     if language.startswith("sv"):
         if culture.startswith("sv") and "nst" in name:
             return (1, 0, index)
-        if culture.startswith("sv") and "lisa" in name:
-            return (1, 1, index)
         if culture.startswith("sv"):
-            return (1, 2, index)
+            return (1, 1, index)
         return (5, 0, index)
     if language.startswith("en"):
         if culture.startswith("en") and "alba" in name:
             return (2, 0, index)
-        if culture.startswith("en") and "lessac" in name:
+        if culture.startswith("en") and "ljspeech" in name:
             return (2, 1, index)
-        if culture.startswith("en") and "ryan" in name:
+        if culture.startswith("en") and "norman" in name:
             return (2, 2, index)
         if culture.startswith("en"):
             return (2, 3, index)
@@ -102,7 +108,7 @@ def assign_voices(
         if not name:
             continue
         kept = saved.get(name) or {}
-        kept_voice = str(kept.get("voice_name") or "").strip()
+        kept_voice = safe_voice_name(str(kept.get("voice_name") or ""))
         if kept_voice:
             offset = int(kept.get("rate_offset") or 0)
             used.add((kept_voice, offset))
@@ -125,6 +131,7 @@ def assign_voices(
 
 def safe_voice_name(value: str) -> str:
     voice = (value or "").strip()
+    voice = RETIRED.get(voice, voice)
     if not voice:
         return ""
     if not re.fullmatch(r"[\w .,'()\-:]{1,80}", voice, flags=re.UNICODE):

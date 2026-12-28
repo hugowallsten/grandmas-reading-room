@@ -36,10 +36,9 @@ def _model(lang: str, locale: str, speaker: str) -> tuple[str, str]:
 
 
 _NST_ONNX, _NST_JSON = _model("sv", "sv_SE", "nst")
-_LISA_ONNX, _LISA_JSON = _model("sv", "sv_SE", "lisa")
 _ALMA_ONNX, _ALMA_JSON = _model("sv", "sv_SE", "alma")
-_LESSAC_ONNX, _LESSAC_JSON = _model("en", "en_US", "lessac")
-_RYAN_ONNX, _RYAN_JSON = _model("en", "en_US", "ryan")
+_LJSPEECH_ONNX, _LJSPEECH_JSON = _model("en", "en_US", "ljspeech")
+_NORMAN_ONNX, _NORMAN_JSON = _model("en", "en_US", "norman")
 _ALBA_ONNX, _ALBA_JSON = _model("en", "en_GB", "alba")
 
 CATALOG = (
@@ -54,16 +53,6 @@ CATALOG = (
         "config": _NST_JSON,
     },
     {
-        "id": "sv_SE-lisa-medium",
-        "label": "Lisa",
-        "tag": "sv",
-        "gender": "Female",
-        "culture": "sv-SE",
-        "license": "",
-        "onnx": _LISA_ONNX,
-        "config": _LISA_JSON,
-    },
-    {
         "id": "sv_SE-alma-medium",
         "label": "Alma",
         "tag": "sv",
@@ -74,24 +63,24 @@ CATALOG = (
         "config": _ALMA_JSON,
     },
     {
-        "id": "en_US-lessac-medium",
-        "label": "Lessac",
+        "id": "en_US-ljspeech-medium",
+        "label": "LJ",
         "tag": "en_backup",
         "gender": "Female",
         "culture": "en-US",
-        "license": "Blizzard 2013",
-        "onnx": _LESSAC_ONNX,
-        "config": _LESSAC_JSON,
+        "license": "Public domain",
+        "onnx": _LJSPEECH_ONNX,
+        "config": _LJSPEECH_JSON,
     },
     {
-        "id": "en_US-ryan-medium",
-        "label": "Ryan",
+        "id": "en_US-norman-medium",
+        "label": "Norman",
         "tag": "en_backup",
         "gender": "Male",
         "culture": "en-US",
-        "license": "CC BY-NC-SA 4.0",
-        "onnx": _RYAN_ONNX,
-        "config": _RYAN_JSON,
+        "license": "Public domain",
+        "onnx": _NORMAN_ONNX,
+        "config": _NORMAN_JSON,
     },
     {
         "id": "en_GB-alba-medium",

@@ -98,11 +98,11 @@ def test_voice_names_stay_and_only_the_description_is_translated(lang):
 
     voices = {voice["name"]: voice["label"] for voice in as_voices()}
     assert set(voices) == {
-        "piper:sv_SE-nst-medium", "piper:sv_SE-lisa-medium", "piper:sv_SE-alma-medium",
-        "piper:en_US-lessac-medium", "piper:en_US-ryan-medium", "piper:en_GB-alba-medium",
+        "piper:sv_SE-nst-medium", "piper:sv_SE-alma-medium",
+        "piper:en_US-ljspeech-medium", "piper:en_US-norman-medium", "piper:en_GB-alba-medium",
     }
     assert voices["piper:sv_SE-nst-medium"] == {"sv": "Nst · svensk berättare", "en": "Nst · Swedish narrator"}[lang]
-    assert voices["piper:en_US-lessac-medium"] == {"sv": "Lessac · engelsk reserv", "en": "Lessac · English backup"}[lang]
+    assert voices["piper:en_US-ljspeech-medium"] == {"sv": "LJ · engelsk reserv", "en": "LJ · English backup"}[lang]
 
 
 def test_library_keeps_swedish_values_and_adds_a_label(lang):
